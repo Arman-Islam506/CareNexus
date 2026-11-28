@@ -2,57 +2,171 @@
 @inject Db Db
 @inject QueueService Queue
 @using MongoDB.Driver
+@using System.Globalization
 @{
     ViewData["Title"] = "Dashboard";
     ViewData["Subtitle"] = "Hospital overview";
 
     string today = Clock.Today();
     int collectionToday = ViewBag.CollectionToday;
+
+    // ----- chart 1: serials in the last 7 days -----
+    DateTime todayDate = Clock.ParseDate(today);
+    List<string> dayTexts = new List<string>();      // "2026-11-22" ... "2026-11-28"
+    List<string> dayNames = new List<string>();      // "Sun" ... "Sat"
+    for (int i = 6; i >= 0; i--)
+    {
+        DateTime day = todayDate.AddDays(-i);
+        dayTexts.Add(Clock.DateText(day));
+        dayNames.Add(day.ToString("ddd", CultureInfo.InvariantCulture));
+    }
+
+    // one database call for all 7 days
+    List<Serial> lastWeek = Db.Serials.Find(s => dayTexts.Contains(s.Date)).ToList();
+
+    List<int> dayCounts = new List<int>();
+    foreach (string dayText in dayTexts)
+    {
+        dayCounts.Add(lastWeek.Count(s => s.Date == dayText));
+    }
+    int biggestDay = Math.Max(1, dayCounts.Max());
+
+    // ----- chart 2: today's serials by status -----
+    List<Serial> todaySerials = lastWeek.Where(s => s.Date == today).ToList();
+    int doneCount = todaySerials.Count(s => s.Status == SerialStatus.Done);
+    int inRoomCount = todaySerials.Count(s => s.Status == SerialStatus.InRoom);
+    int waitingCount = todaySerials.Count(s => s.Status == SerialStatus.Waiting || s.Status == SerialStatus.Present);
+    int absentCount = todaySerials.Count(s => s.Status == SerialStatus.Absent);
+    int totalToday = todaySerials.Count;
+
+    // donut slices in percent (CSS conic-gradient)
+    double donePct = totalToday == 0 ? 0 : doneCount * 100.0 / totalToday;
+    double roomPct = totalToday == 0 ? 0 : inRoomCount * 100.0 / totalToday;
+    double waitPct = totalToday == 0 ? 0 : waitingCount * 100.0 / totalToday;
+    string p1 = donePct.ToString("0.#", CultureInfo.InvariantCulture);
+    string p2 = (donePct + roomPct).ToString("0.#", CultureInfo.InvariantCulture);
+    string p3 = (donePct + roomPct + waitPct).ToString("0.#", CultureInfo.InvariantCulture);
+    string donutStyle = totalToday == 0
+        ? "background: #f1f5f9"
+        : "background: conic-gradient(#0c9791 0 " + p1 + "%, #38bdf8 " + p1 + "% " + p2 + "%, #f59e0b " + p2 + "% " + p3 + "%, #94a3b8 " + p3 + "% 100%)";
+
+    // ----- table: numbers per department -----
+    List<User> allDoctors = Db.AllDoctors();
+    int biggestMoney = 1;
+    List<(Department Dept, int Doctors, int Serials, int Done, long AllTime, int Money)> rows = new();
+    foreach (Department d in Model)
+    {
+        List<User> doctors = allDoctors.Where(u => u.DepartmentId == d.Id).ToList();
+        int serials = 0;
+        int done = 0;
+        long allTime = 0;
+        int money = 0;
+
+        foreach (User doc in doctors)
+        {
+            string docId = doc.Id!;
+            serials = serials + todaySerials.Count(s => s.DoctorId == docId);
+            done = done + todaySerials.Count(s => s.DoctorId == docId && s.Status == SerialStatus.Done);
+            allTime = allTime + Db.Serials.CountDocuments(s => s.DoctorId == docId);
+            money = money + Queue.CollectionFor(docId, today);
+        }
+        if (money > biggestMoney) biggestMoney = money;
+        rows.Add((d, doctors.Count, serials, done, allTime, money));
+    }
 }
 
 <div class="stats-grid">
-    <div class="stat-card"><span>Patients</span><strong>@ViewBag.Patients</strong><small>Registered</small></div>
-    <div class="stat-card"><span>Doctors</span><strong>@ViewBag.Doctors</strong><small>@Model.Count departments</small></div>
-    <div class="stat-card"><span>Assistants</span><strong>@ViewBag.Assistants</strong><small>Serial controllers</small></div>
-    <div class="stat-card"><span>Serials today</span><strong>@ViewBag.SerialsToday</strong><small>All chambers</small></div>
-    <div class="stat-card"><span>Collection today</span><strong>@Clock.Taka(collectionToday)</strong><small>All doctors</small></div>
+    <div class="stat-card has-icon">
+        <span class="stat-icon tint-teal"><partial name="_Icon" model="@("money")" /></span>
+        <span>Collection today</span><strong>@Clock.Taka(collectionToday)</strong><small>All doctors</small>
+    </div>
+    <div class="stat-card has-icon">
+        <span class="stat-icon tint-indigo"><partial name="_Icon" model="@("calendar")" /></span>
+        <span>Serials today</span><strong>@ViewBag.SerialsToday</strong><small>@doneCount done · @waitingCount waiting</small>
+    </div>
+    <div class="stat-card has-icon">
+        <span class="stat-icon tint-sky"><partial name="_Icon" model="@("users")" /></span>
+        <span>Patients</span><strong>@ViewBag.Patients</strong><small>Registered</small>
+    </div>
+    <div class="stat-card has-icon">
+        <span class="stat-icon tint-amber"><partial name="_Icon" model="@("doctor")" /></span>
+        <span>Doctors</span><strong>@ViewBag.Doctors</strong><small>@Model.Count departments</small>
+    </div>
+    <div class="stat-card has-icon">
+        <span class="stat-icon tint-rose"><partial name="_Icon" model="@("user")" /></span>
+        <span>Assistants</span><strong>@ViewBag.Assistants</strong><small>Serial controllers</small>
+    </div>
+</div>
+
+<div class="content-grid">
+    <!-- bar chart -->
+    <div class="panel">
+        <div class="panel-heading">
+            <h2>Serials per day</h2>
+            <span class="muted">Last 7 days</span>
+        </div>
+        <div class="bar-chart" role="img" aria-label="Serials per day for the last 7 days">
+            @for (int i = 0; i < 7; i++)
+            {
+                int height = dayCounts[i] * 100 / biggestDay;
+                <div class="bar-col @(i == 6 ? "today" : "")">
+                    <b>@dayCounts[i]</b>
+                    <div class="bar" style="height: @height%"></div>
+                </div>
+            }
+        </div>
+        <div class="bar-labels">
+            @for (int i = 0; i < 7; i++)
+            {
+                <span class="@(i == 6 ? "today" : "")">@(i == 6 ? "Today" : dayNames[i])</span>
+            }
+        </div>
+    </div>
+
+    <!-- donut chart -->
+    <div class="panel">
+        <h2>Today's serial status</h2>
+        <div class="donut" style="@donutStyle">
+            <div class="donut-center"><b>@totalToday</b><small>serials</small></div>
+        </div>
+        <div class="legend">
+            <div><span><i style="background: #0c9791"></i>Done</span><b>@doneCount</b></div>
+            <div><span><i style="background: #38bdf8"></i>In room</span><b>@inRoomCount</b></div>
+            <div><span><i style="background: #f59e0b"></i>Waiting</span><b>@waitingCount</b></div>
+            <div><span><i style="background: #94a3b8"></i>Absent</span><b>@absentCount</b></div>
+        </div>
+    </div>
 </div>
 
 <div class="panel">
-    <h2>By department</h2>
-    <table class="table align-middle">
-        <thead>
-            <tr><th>Department</th><th>Doctors</th><th>Serials today</th><th>Completed today</th><th>All-time serials</th><th class="text-end">Collection today</th></tr>
-        </thead>
-        <tbody>
-            @foreach (Department d in Model)
-            {
-                // count everything for the doctors of this department
-                List<User> doctors = Db.AllDoctors().Where(u => u.DepartmentId == d.Id).ToList();
-                int serialsToday = 0;
-                int doneToday = 0;
-                long allTime = 0;
-                int money = 0;
-
-                foreach (User doc in doctors)
+    <div class="panel-heading">
+        <h2>By department</h2>
+        <a asp-action="Departments">Manage departments</a>
+    </div>
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead>
+                <tr><th>Department</th><th>Doctors</th><th>Serials today</th><th>Completed today</th><th>All-time serials</th><th>Collection today</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var row in rows)
                 {
-                    string docId = doc.Id!;
-                    List<Serial> todaySerials = Db.Serials.Find(s => s.DoctorId == docId && s.Date == today).ToList();
-                    serialsToday = serialsToday + todaySerials.Count;
-                    doneToday = doneToday + todaySerials.Count(s => s.Status == SerialStatus.Done);
-                    allTime = allTime + Db.Serials.CountDocuments(s => s.DoctorId == docId);
-                    money = money + Queue.CollectionFor(docId, today);
+                    int width = row.Money * 100 / biggestMoney;
+                    <tr>
+                        <td><b>@row.Dept.Name</b></td>
+                        <td>@row.Doctors</td>
+                        <td>@row.Serials</td>
+                        <td>@row.Done</td>
+                        <td>@row.AllTime</td>
+                        <td>
+                            <div class="d-flex align-items-center gap-3">
+                                <div class="meter flex-grow-1"><div style="width: @width%"></div></div>
+                                <b style="min-width: 80px; text-align: right">@Clock.Taka(row.Money)</b>
+                            </div>
+                        </td>
+                    </tr>
                 }
-
-                <tr>
-                    <td><b>@d.Name</b></td>
-                    <td>@doctors.Count</td>
-                    <td>@serialsToday</td>
-                    <td>@doneToday</td>
-                    <td>@allTime</td>
-                    <td class="text-end">@Clock.Taka(money)</td>
-                </tr>
-            }
-        </tbody>
-    </table>
+            </tbody>
+        </table>
+    </div>
 </div>

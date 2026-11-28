@@ -11,6 +11,16 @@ IUB CSE internship / final year project.
 - Cookie login with roles, BCrypt password hashing
 - Gmail SMTP email sender (MailKit), ready for later use
 
+## What's new in v7 — professional UI
+- New public **home page** (`/`): hero, departments, how it works, doctors, report checker, call to action
+- Dark sidebar with icons; phone menu (☰) that slides in
+- Sticky top bar with date and user chip; footer
+- Stat cards with coloured icons on every dashboard
+- Patient dashboard: big "next serial" card + quick action tiles
+- Admin dashboard: serials-per-day bar chart, today's status donut, collection bars per department (pure CSS, no chart library)
+- Restyled tables, badges, forms, buttons, login/register, timer, prescription
+- All styles in `wwwroot/css/healthcare.css`; icons in `Views/Shared/_Icon.cshtml`
+
 ## Features (v6)
 - **Register:** patients sign up and verify their email with a 6-digit code (Gmail SMTP, MailKit)
 - **Login:** pick a role (Patient, Doctor, Assistant, Admin) + ID or email + 4-digit password (BCrypt)

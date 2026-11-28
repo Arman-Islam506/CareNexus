@@ -1,0 +1,242 @@
+@inject Db Db
+@{
+    // This page has its own full HTML (no sidebar), so no layout
+    Layout = null;
+
+    List<Department> departments = Db.AllDepartments();
+    List<User> doctors = Db.AllDoctors();
+
+    // if someone is already logged in, the main button takes them to their dashboard
+    string role = User.FindFirstValue(ClaimTypes.Role) ?? "";
+    bool loggedIn = role != "";
+    string dashboardController = role == "" ? "Patient" : role;
+
+    // a short line and an icon colour for each department (unknown names get a default)
+    string DeptText(string name)
+    {
+        string n = name.ToLower();
+        if (n.Contains("cardio")) return "Heart and blood pressure";
+        if (n.Contains("medicine")) return "Fever, diabetes, general care";
+        if (n.Contains("pediatric") || n.Contains("paediatric")) return "Care for children";
+        if (n.Contains("ortho")) return "Bones, joints and back pain";
+        if (n.Contains("derma")) return "Skin, hair and nails";
+        if (n.Contains("neuro")) return "Brain and nerves";
+        if (n.Contains("gyn")) return "Women's health";
+        if (n.Contains("ent")) return "Ear, nose and throat";
+        return "Specialist care";
+    }
+    string[] tints = { "tint-red", "tint-teal", "tint-amber", "tint-indigo", "tint-rose", "tint-sky", "tint-green" };
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0c9791" />
+    <meta name="description" content="Book your doctor's serial online and see the live queue. Know when to arrive and skip the crowd." />
+    <title>@HospitalInfo.Name - CareNexus</title>
+    <link rel="icon" type="image/svg+xml" href="~/img/favicon.svg" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" />
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/healthcare.css" asp-append-version="true" />
+</head>
+<body class="site">
+
+    <!-- top menu -->
+    <header class="site-header">
+        <div class="site-wrap">
+            <a class="brand" asp-controller="Home" asp-action="Index">
+                <span class="brand-logo"><partial name="_LogoMark" model="26" /></span>
+                <span>Care<span class="brand-accent">Nexus</span></span>
+            </a>
+            <button type="button" class="menu-btn nav-toggle" data-nav-toggle aria-label="Open menu"><partial name="_Icon" model="@("menu")" /></button>
+            <nav class="site-nav">
+                <a href="#departments">Departments</a>
+                <a href="#how">How it works</a>
+                <a href="#doctors">Doctors</a>
+                <a href="#report">Report checker</a>
+            </nav>
+            <div class="site-actions">
+                @if (loggedIn)
+                {
+                    <a class="btn btn-teal" asp-controller="@dashboardController" asp-action="Index">Go to dashboard</a>
+                }
+                else
+                {
+                    <a class="btn-link" asp-controller="Account" asp-action="Login">Log in</a>
+                    <a class="btn btn-teal" asp-controller="Account" asp-action="Register">Create account</a>
+                }
+            </div>
+        </div>
+    </header>
+
+    <!-- hero -->
+    <section class="hero">
+        <div class="site-wrap">
+            <div>
+                <span class="pill"><partial name="_Icon" model="@("clock")" /> Live doctor serial queue</span>
+                <h1>Know when to arrive.<br /><span>Skip the crowd.</span></h1>
+                <p class="lead-text">Book your doctor's serial at @HospitalInfo.Name online and watch the live queue from home. CareNexus tells you the right time to leave, so you wait less at the chamber.</p>
+                <div class="hero-buttons">
+                    @if (loggedIn)
+                    {
+                        <a class="btn btn-teal btn-lg" asp-controller="@dashboardController" asp-action="Index">Go to dashboard</a>
+                    }
+                    else
+                    {
+                        <a class="btn btn-teal btn-lg" asp-controller="Account" asp-action="Register">Book a serial</a>
+                        <a class="btn btn-outline-teal btn-lg" asp-controller="Account" asp-action="Login">Log in</a>
+                    }
+                </div>
+                <div class="hero-trust">
+                    <span><partial name="_Icon" model="@("check")" /> Free 10-minute slots</span>
+                    <span><partial name="_Icon" model="@("check")" /> Digital prescriptions</span>
+                    <span><partial name="_Icon" model="@("check")" /> Email verified accounts</span>
+                </div>
+            </div>
+
+            <!-- example of what a patient sees -->
+            <div class="mock-card" aria-label="Example of the live serial screen">
+                <div class="d-flex justify-content-between align-items-center">
+                    <b>My Serial</b>
+                    <span class="status status-completed">Live</span>
+                </div>
+                <div class="doctor-row mb-0 mt-3">
+                    <span class="avatar avatar-lg">D</span>
+                    <div><b>Your doctor</b><small>Department · Chamber</small></div>
+                </div>
+                <div class="mini-stats">
+                    <div><small>Your serial</small><b>#15</b></div>
+                    <div><small>Now serving</small><b>#12</b></div>
+                    <div><small>Ahead</small><b>2</b></div>
+                </div>
+                <div class="mock-arrive">
+                    <div><small>Arrive by</small><b>6:40 PM</b></div>
+                    <partial name="_Icon" model="@("clock")" />
+                </div>
+                <p class="muted mt-3 mb-0">Updates live when the assistant starts each visit.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- departments -->
+    <section class="section section-white" id="departments">
+        <div class="site-wrap">
+            <h2 class="section-title">Departments</h2>
+            <p class="section-sub">Choose a department, then pick a doctor and a free 10-minute slot.</p>
+            <div class="dept-grid">
+                @for (int i = 0; i < departments.Count; i++)
+                {
+                    Department d = departments[i];
+                    int count = doctors.Count(x => x.DepartmentId == d.Id);
+                    <a class="dept-card" asp-controller="Account" asp-action="Login">
+                        <span class="stat-icon @tints[i % tints.Length]"><partial name="_Icon" model="@("heart")" /></span>
+                        <b>@d.Name</b>
+                        <small>@DeptText(d.Name) · @count doctor@(count == 1 ? "" : "s")</small>
+                    </a>
+                }
+            </div>
+        </div>
+    </section>
+
+    <!-- how it works -->
+    <section class="section" id="how">
+        <div class="site-wrap">
+            <h2 class="section-title center">How it works</h2>
+            <p class="section-sub center">Three simple steps, no waiting in a crowded hall.</p>
+            <div class="steps-grid">
+                <div class="step-card">
+                    <span class="step-num">1</span>
+                    <h3>Book a serial</h3>
+                    <p>Pick a department, doctor, chamber date and a free 10-minute slot. Tell the doctor your problem in a line.</p>
+                </div>
+                <div class="step-card">
+                    <span class="step-num">2</span>
+                    <h3>Watch the live queue</h3>
+                    <p>See who is with the doctor now, how many people are ahead of you and your updated time.</p>
+                </div>
+                <div class="step-card">
+                    <span class="step-num">3</span>
+                    <h3>Arrive on time</h3>
+                    <p>Come by your "arrive by" time. After the visit, your prescription appears in your account to view or print.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- doctors -->
+    @if (doctors.Count > 0)
+    {
+        <section class="section section-white" id="doctors">
+            <div class="site-wrap">
+                <h2 class="section-title">Our doctors</h2>
+                <p class="section-sub">Experienced specialists with regular chamber hours.</p>
+                <div class="doc-grid">
+                    @foreach (User doc in doctors.Take(8))
+                    {
+                        <div class="doc-card">
+                            @if (doc.PhotoUrl != "")
+                            {
+                                <img class="avatar avatar-lg avatar-photo" src="@doc.PhotoUrl" alt="@doc.Name" />
+                            }
+                            else
+                            {
+                                <span class="avatar avatar-lg">@doc.FirstLetter()</span>
+                            }
+                            <b>@doc.Name</b>
+                            <small>@Db.DepartmentName(doc.DepartmentId)</small>
+                            @if (doc.Degree != "")
+                            {
+                                <small>@doc.Degree</small>
+                            }
+                            <div class="fee">Fee @Clock.Taka(doc.Fee)</div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </section>
+    }
+
+    <!-- AI report checker -->
+    <section class="section" id="report">
+        <div class="site-wrap">
+            <div class="ai-band">
+                <div>
+                    <span class="eyebrow">REPORT CHECKER</span>
+                    <h2>Understand your lab report before you see the doctor</h2>
+                    <p>Upload a photo or PDF of your report. CareNexus reads each value, marks it High, Low or Normal, and explains it in simple words.</p>
+                    <a class="btn btn-white btn-lg" asp-controller="Account" asp-action="Login">Check a report</a>
+                </div>
+                <div class="ai-sample" aria-label="Example result">
+                    <div class="row-line"><span>Hemoglobin</span><span><b>10.2 g/dL</b> <span class="status status-low">Low</span></span></div>
+                    <div class="row-line"><span>Fasting glucose</span><span><b>5.1 mmol/L</b> <span class="status status-normal">Normal</span></span></div>
+                    <div class="row-line"><span>Cholesterol</span><span><b>6.4 mmol/L</b> <span class="status status-high">High</span></span></div>
+                    <p class="muted mt-2 mb-0">Example only. This is not a diagnosis. Discuss with your doctor.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- last call to action -->
+    <section class="section pt-0">
+        <div class="site-wrap">
+            <div class="cta-band">
+                <div>
+                    <h2>Ready to book your serial?</h2>
+                    <p>Create a free account in a minute and see the live queue.</p>
+                </div>
+                <a class="btn btn-white btn-lg" asp-controller="Account" asp-action="Register">Create account</a>
+            </div>
+        </div>
+    </section>
+
+    <footer class="site-footer">
+        <div class="site-wrap">
+            <div><b>@HospitalInfo.Name</b><br />@HospitalInfo.Address@(HospitalInfo.Phone != "" ? " · " + HospitalInfo.Phone : "")</div>
+            <div>© @Clock.Now().Year · Powered by <b>CareNexus</b></div>
+        </div>
+    </footer>
+
+    <script src="~/js/site.js" asp-append-version="true"></script>
+</body>
+</html>

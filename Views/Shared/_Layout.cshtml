@@ -16,8 +16,12 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0c9791" />
     <title>@title - CareNexus</title>
     <link rel="icon" type="image/svg+xml" href="~/img/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" />
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/healthcare.css" asp-append-version="true" />
 </head>
@@ -27,16 +31,23 @@
     <partial name="_Sidebar" />
 
     <main class="main-area">
-        <!-- top bar: page title + logged in user -->
+        <!-- top bar: menu button (phone) + page title + logged in user -->
         <header class="topbar">
-            <div>
+            <button type="button" class="menu-btn" data-menu-open aria-label="Open menu">
+                <partial name="_Icon" model="@("menu")" />
+            </button>
+            <div class="topbar-title">
                 <h1>@title</h1>
                 @if (subtitle != "")
                 {
                     <p>@subtitle</p>
                 }
             </div>
-            <a class="user-chip text-decoration-none text-reset" asp-controller="Profile" asp-action="Index" title="My profile">
+            <div class="topbar-date">
+                <partial name="_Icon" model="@("calendar")" />
+                <span>@Clock.LongDate(Clock.Today())</span>
+            </div>
+            <a class="user-chip" asp-controller="Profile" asp-action="Index" title="My profile">
                 @if (photoUrl != "")
                 {
                     <img class="avatar avatar-photo" src="@photoUrl" alt="@userName" />
@@ -45,9 +56,9 @@
                 {
                     <span class="avatar">@firstLetter</span>
                 }
-                <span>
+                <span class="user-chip-text">
                     <b>@userName</b>
-                    <small>@role portal@(me != null && me.LoginId != "" ? " · ID " + me.LoginId : "")</small>
+                    <small>@role@(me != null && me.LoginId != "" ? " · ID " + me.LoginId : "")</small>
                 </span>
             </a>
         </header>
@@ -57,6 +68,10 @@
             <partial name="_Alerts" />
             @RenderBody()
         </section>
+
+        <footer class="app-footer">
+            © @Clock.Now().Year @HospitalInfo.Name · Powered by CareNexus
+        </footer>
     </main>
 
     <script src="~/lib/jquery/dist/jquery.min.js"></script>

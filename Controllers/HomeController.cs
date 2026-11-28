@@ -6,10 +6,10 @@ namespace CareNexus.Controllers;
 
 public class HomeController : Controller
 {
-    // The website's first page sends everyone to the login page
+    // The website's first page: the public home page (anyone can open it)
     public IActionResult Index()
     {
-        return RedirectToAction("Login", "Account");
+        return View();
     }
 
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]

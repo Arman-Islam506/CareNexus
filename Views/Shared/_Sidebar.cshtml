@@ -13,14 +13,14 @@
     }
 }
 
-<aside class="sidebar">
-    <!-- logo + hospital name, with a line under it (same height as the top bar) -->
+<aside class="sidebar" id="sidebar">
+    <!-- logo + hospital name -->
     <div class="sidebar-head">
         <a class="brand" asp-controller="Home" asp-action="Index">
-            <partial name="_LogoMark" model="34" />
+            <span class="brand-logo"><partial name="_LogoMark" model="26" /></span>
             <span>Care<span class="brand-accent">Nexus</span></span>
         </a>
-        <div class="muted small">@HospitalInfo.Name</div>
+        <div class="sidebar-hospital">@HospitalInfo.Name</div>
     </div>
 
     @if (role != "")
@@ -32,46 +32,47 @@
     <nav class="side-nav">
         @if (role == Roles.Patient)
         {
-            <a class="side-link @Active("Patient", "Index")" asp-controller="Patient" asp-action="Index">Dashboard</a>
-            <a class="side-link @Active("Patient", "Doctors")" asp-controller="Patient" asp-action="Doctors">Doctors</a>
-            <a class="side-link @Active("Patient", "TakeSerial")" asp-controller="Patient" asp-action="TakeSerial">Take Serial</a>
-            <a class="side-link @Active("Patient", "MySerial")" asp-controller="Patient" asp-action="MySerial">My Serial</a>
-            <a class="side-link @Active("Patient", "Prescriptions")" asp-controller="Patient" asp-action="Prescriptions">Prescriptions</a>
-            <a class="side-link @Active("Patient", "ReportChecker")" asp-controller="Patient" asp-action="ReportChecker">Report Checker</a>
-            <a class="side-link @Active("Patient", "MyReports")@Active("Patient", "ReportView")" asp-controller="Patient" asp-action="MyReports">My Reports</a>
+            <a class="side-link @Active("Patient", "Index")" asp-controller="Patient" asp-action="Index"><partial name="_Icon" model="@("grid")" />Dashboard</a>
+            <a class="side-link @Active("Patient", "Doctors")" asp-controller="Patient" asp-action="Doctors"><partial name="_Icon" model="@("doctor")" />Doctors</a>
+            <a class="side-link @Active("Patient", "TakeSerial")" asp-controller="Patient" asp-action="TakeSerial"><partial name="_Icon" model="@("calendar-plus")" />Take Serial</a>
+            <a class="side-link @Active("Patient", "MySerial")" asp-controller="Patient" asp-action="MySerial"><partial name="_Icon" model="@("clock")" />My Serial</a>
+            <a class="side-link @Active("Patient", "Prescriptions")@Active("Patient", "PrescriptionView")" asp-controller="Patient" asp-action="Prescriptions"><partial name="_Icon" model="@("file")" />Prescriptions</a>
+            <a class="side-link @Active("Patient", "ReportChecker")" asp-controller="Patient" asp-action="ReportChecker"><partial name="_Icon" model="@("flask")" />Report Checker</a>
+            <a class="side-link @Active("Patient", "MyReports")@Active("Patient", "ReportView")" asp-controller="Patient" asp-action="MyReports"><partial name="_Icon" model="@("folder")" />My Reports</a>
         }
         else if (role == Roles.Doctor)
         {
-            <a class="side-link @Active("Doctor", "Index")" asp-controller="Doctor" asp-action="Index">Today's Patients</a>
-            <a class="side-link @Active("Doctor", "PatientHistory")" asp-controller="Doctor" asp-action="PatientHistory">Patient History</a>
-            <a class="side-link @Active("Doctor", "Schedule")" asp-controller="Doctor" asp-action="Schedule">Chamber Schedule</a>
+            <a class="side-link @Active("Doctor", "Index")@Active("Doctor", "Prescription")@Active("Doctor", "PatientReport")" asp-controller="Doctor" asp-action="Index"><partial name="_Icon" model="@("users")" />Today's Patients</a>
+            <a class="side-link @Active("Doctor", "PatientHistory")" asp-controller="Doctor" asp-action="PatientHistory"><partial name="_Icon" model="@("search")" />Patient History</a>
+            <a class="side-link @Active("Doctor", "Schedule")" asp-controller="Doctor" asp-action="Schedule"><partial name="_Icon" model="@("calendar")" />Chamber Schedule</a>
         }
         else if (role == Roles.Assistant)
         {
-            <a class="side-link @Active("Assistant", "Index")" asp-controller="Assistant" asp-action="Index">Serial Queue</a>
-            <a class="side-link @Active("Assistant", "AddSerial")" asp-controller="Assistant" asp-action="AddSerial">Add Serial</a>
-            <a class="side-link @Active("Assistant", "Collections")" asp-controller="Assistant" asp-action="Collections">Collections</a>
+            <a class="side-link @Active("Assistant", "Index")" asp-controller="Assistant" asp-action="Index"><partial name="_Icon" model="@("list")" />Serial Queue</a>
+            <a class="side-link @Active("Assistant", "AddSerial")" asp-controller="Assistant" asp-action="AddSerial"><partial name="_Icon" model="@("calendar-plus")" />Add Serial</a>
+            <a class="side-link @Active("Assistant", "Collections")" asp-controller="Assistant" asp-action="Collections"><partial name="_Icon" model="@("money")" />Collections</a>
         }
         else if (role == Roles.Admin)
         {
-            <a class="side-link @Active("Admin", "Index")" asp-controller="Admin" asp-action="Index">Dashboard</a>
-            <a class="side-link @Active("Admin", "Users")" asp-controller="Admin" asp-action="Users">Users</a>
-            <a class="side-link @Active("Admin", "Departments")" asp-controller="Admin" asp-action="Departments">Departments</a>
-            <a class="side-link @Active("Admin", "Schedules")" asp-controller="Admin" asp-action="Schedules">Schedules</a>
+            <a class="side-link @Active("Admin", "Index")" asp-controller="Admin" asp-action="Index"><partial name="_Icon" model="@("grid")" />Dashboard</a>
+            <a class="side-link @Active("Admin", "Users")@Active("Admin", "AddUser")" asp-controller="Admin" asp-action="Users"><partial name="_Icon" model="@("users")" />Users</a>
+            <a class="side-link @Active("Admin", "Departments")" asp-controller="Admin" asp-action="Departments"><partial name="_Icon" model="@("building")" />Departments</a>
+            <a class="side-link @Active("Admin", "Schedules")" asp-controller="Admin" asp-action="Schedules"><partial name="_Icon" model="@("calendar")" />Schedules</a>
         }
 
         @if (role != "")
         {
-            <a class="side-link @Active("Profile", "Index")" asp-controller="Profile" asp-action="Index">My Profile</a>
+            <a class="side-link @Active("Profile", "Index")@Active("Profile", "Edit")" asp-controller="Profile" asp-action="Index"><partial name="_Icon" model="@("user")" />My Profile</a>
         }
     </nav>
-
-    <div class="sidebar-tagline">Smart Healthcare Management Platform with AI-Based Medical Report Analysis</div>
 
     @if (role != "")
     {
         <form class="logout" method="post" asp-controller="Account" asp-action="Logout">
-            <button type="submit" class="side-link w-100 text-start border-0 bg-transparent">Log out</button>
+            <button type="submit" class="side-link"><partial name="_Icon" model="@("logout")" />Log out</button>
         </form>
     }
 </aside>
+
+<!-- dark cover behind the menu on phones (click it to close the menu) -->
+<div class="sidebar-backdrop" data-menu-close></div>

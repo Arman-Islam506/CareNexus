@@ -2,26 +2,63 @@
 @inject Db Db
 @{
     ViewData["Title"] = "Dashboard";
-    ViewData["Subtitle"] = "Your profile and upcoming visit";
+    ViewData["Subtitle"] = "Welcome back, " + Model.Name;
 
     Serial? next = ViewBag.NextSerial;
     User? nextDoctor = next != null ? Db.GetUser(next.DoctorId) : null;
     Chamber? nextChamber = next != null ? Db.GetChamber(next.ChamberId) : null;
 }
 
-<!-- 3 boxes at the top -->
+<!-- next serial: big teal card -->
+@if (next != null)
+{
+    <div class="hero-card">
+        <div class="d-flex justify-content-between align-items-center gap-2 flex-wrap">
+            <h2>Your next serial</h2>
+            <span class="live-dot">@Clock.NiceDate(next.Date)</span>
+        </div>
+        <div class="hero-sub">
+            @nextDoctor?.Name · @Db.DepartmentName(nextDoctor?.DepartmentId)@(nextChamber != null ? " · " + nextChamber.Title() : "")
+        </div>
+        <div class="hero-stats">
+            <div><small>Booked time</small><b class="hero-big">@Clock.AmPm(next.SlotTime)</b></div>
+            <div><small>Serial</small><b>#@next.SerialNo</b></div>
+            <div><small>Status</small><b>@next.Label()</b></div>
+        </div>
+        <div class="hero-actions">
+            <a class="btn btn-white" asp-action="MySerial" asp-route-id="@next.Id">See live queue</a>
+            <a class="btn btn-ghost" asp-action="TakeSerial">Book another</a>
+        </div>
+    </div>
+}
+else
+{
+    <div class="hero-card">
+        <h2>No upcoming serial</h2>
+        <div class="hero-sub">Book a serial and see your live waiting time here.</div>
+        <div class="hero-actions">
+            <a class="btn btn-white" asp-action="TakeSerial">Take a serial</a>
+            <a class="btn btn-ghost" asp-action="Doctors">Find a doctor</a>
+        </div>
+    </div>
+}
+
+<!-- 3 boxes -->
 <div class="stats-grid">
-    <div class="stat-card">
+    <div class="stat-card has-icon">
+        <span class="stat-icon tint-teal"><partial name="_Icon" model="@("calendar")" /></span>
         <span>Upcoming serial</span>
         <strong>@(next == null ? "—" : "#" + next.SerialNo)</strong>
         <small>@(nextDoctor != null ? nextDoctor.Name : "No serial booked")</small>
     </div>
-    <div class="stat-card">
+    <div class="stat-card has-icon">
+        <span class="stat-icon tint-amber"><partial name="_Icon" model="@("file")" /></span>
         <span>Prescriptions</span>
         <strong>@ViewBag.PrescriptionCount</strong>
         <small>From your doctors</small>
     </div>
-    <div class="stat-card">
+    <div class="stat-card has-icon">
+        <span class="stat-icon tint-indigo"><partial name="_Icon" model="@("check")" /></span>
         <span>Completed visits</span>
         <strong>@ViewBag.VisitCount</strong>
         <small>All time</small>
@@ -59,33 +96,14 @@
         </div>
     </div>
 
-    <!-- right side -->
-    <div class="stack">
-        <div class="panel">
-            <h2>Next serial</h2>
-            @if (next != null)
-            {
-                <div class="doctor-row">
-                    <div class="avatar">DR</div>
-                    <div>
-                        <b>@nextDoctor?.Name</b>
-                        <small>@(nextChamber != null ? nextChamber.Title() : "") · Serial #@next.SerialNo</small>
-                    </div>
-                </div>
-                <p class="muted">@Clock.NiceDate(next.Date) · booked @Clock.AmPm(next.SlotTime)</p>
-                <a class="btn btn-teal w-100" asp-action="MySerial" asp-route-id="@next.Id">View live serial</a>
-            }
-            else
-            {
-                <p class="muted">You have no upcoming serial.</p>
-                <a class="btn btn-teal w-100" asp-action="TakeSerial">Take a serial</a>
-            }
-        </div>
-
-        <div class="panel">
-            <h2>Quick actions</h2>
-            <a class="btn btn-outline-teal w-100 mb-2" asp-action="TakeSerial">Take a new serial</a>
-            <a class="btn btn-outline-teal w-100" asp-action="ReportChecker">Check a report</a>
+    <!-- quick actions -->
+    <div class="panel">
+        <h2>Quick actions</h2>
+        <div class="quick-grid">
+            <a class="quick-tile" asp-action="TakeSerial"><span class="stat-icon tint-teal"><partial name="_Icon" model="@("calendar-plus")" /></span>Take a serial</a>
+            <a class="quick-tile" asp-action="Doctors"><span class="stat-icon tint-sky"><partial name="_Icon" model="@("doctor")" /></span>Find a doctor</a>
+            <a class="quick-tile" asp-action="Prescriptions"><span class="stat-icon tint-amber"><partial name="_Icon" model="@("file")" /></span>My prescriptions</a>
+            <a class="quick-tile" asp-action="ReportChecker"><span class="stat-icon tint-rose"><partial name="_Icon" model="@("flask")" /></span>Check a report</a>
         </div>
     </div>
 </div>

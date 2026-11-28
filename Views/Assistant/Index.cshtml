@@ -36,10 +36,10 @@
 }
 
 <div class="stats-grid">
-    <div class="stat-card"><span>Waiting</span><strong>@waiting</strong><small>In the queue</small></div>
-    <div class="stat-card"><span>Completed</span><strong>@done</strong><small>of @Model.Count serials</small></div>
-    <div class="stat-card"><span>Absent</span><strong>@absent</strong><small>Removed after 2 calls</small></div>
-    <div class="stat-card"><span>Collected</span><strong>@Clock.Taka(money)</strong><small>This chamber today</small></div>
+    <div class="stat-card has-icon"><span class="stat-icon tint-amber"><partial name="_Icon" model="@("hourglass")" /></span><span>Waiting</span><strong>@waiting</strong><small>In the queue</small></div>
+    <div class="stat-card has-icon"><span class="stat-icon tint-green"><partial name="_Icon" model="@("check")" /></span><span>Completed</span><strong>@done</strong><small>of @Model.Count serials</small></div>
+    <div class="stat-card has-icon"><span class="stat-icon tint-red"><partial name="_Icon" model="@("x")" /></span><span>Absent</span><strong>@absent</strong><small>Removed after 2 calls</small></div>
+    <div class="stat-card has-icon"><span class="stat-icon tint-teal"><partial name="_Icon" model="@("money")" /></span><span>Collected</span><strong>@Clock.Taka(money)</strong><small>This chamber today</small></div>
 </div>
 
 <!-- consultation timer -->

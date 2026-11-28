@@ -27,10 +27,10 @@
 }
 
 <div class="stats-grid">
-    <div class="stat-card"><span>Patients</span><strong>@total</strong><small>Booked in this chamber</small></div>
-    <div class="stat-card"><span>Completed</span><strong>@done</strong><small>@waiting waiting</small></div>
-    <div class="stat-card"><span>This chamber</span><strong>@Clock.Taka(chamberMoney)</strong><small>Collected by assistant</small></div>
-    <div class="stat-card"><span>Today total</span><strong>@Clock.Taka(todayTotal)</strong><small>All chambers</small></div>
+    <div class="stat-card has-icon"><span class="stat-icon tint-teal"><partial name="_Icon" model="@("users")" /></span><span>Patients</span><strong>@total</strong><small>Booked in this chamber</small></div>
+    <div class="stat-card has-icon"><span class="stat-icon tint-green"><partial name="_Icon" model="@("check")" /></span><span>Completed</span><strong>@done</strong><small>@waiting waiting</small></div>
+    <div class="stat-card has-icon"><span class="stat-icon tint-amber"><partial name="_Icon" model="@("money")" /></span><span>This chamber</span><strong>@Clock.Taka(chamberMoney)</strong><small>Collected by assistant</small></div>
+    <div class="stat-card has-icon"><span class="stat-icon tint-indigo"><partial name="_Icon" model="@("money")" /></span><span>Today total</span><strong>@Clock.Taka(todayTotal)</strong><small>All chambers</small></div>
 </div>
 
 @if (inRoom != null)

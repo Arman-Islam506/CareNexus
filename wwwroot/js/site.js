@@ -35,3 +35,28 @@
         if (!typing) location.reload();
     }, seconds * 1000);
 })();
+
+// 3) Phone menu: the ☰ button opens the left menu, the dark cover closes it.
+(function () {
+    var openBtn = document.querySelector('[data-menu-open]');
+    var closeEls = document.querySelectorAll('[data-menu-close]');
+    if (!openBtn) return;
+
+    openBtn.addEventListener('click', function () {
+        document.body.classList.add('menu-open');
+    });
+    closeEls.forEach(function (el) {
+        el.addEventListener('click', function () {
+            document.body.classList.remove('menu-open');
+        });
+    });
+})();
+
+// 4) Public home page: the ☰ button shows the links on phones.
+(function () {
+    var btn = document.querySelector('[data-nav-toggle]');
+    if (!btn) return;
+    btn.addEventListener('click', function () {
+        document.querySelector('.site-nav').classList.toggle('open');
+    });
+})();
