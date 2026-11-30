@@ -2,7 +2,26 @@
 @inject Db Db
 @{
     ViewData["Title"] = "Dashboard";
-    ViewData["Subtitle"] = "Welcome back, " + Model.Name;
+    // greeting by Bangladesh time
+    int hour = Clock.Now().Hour;
+    string greeting = "Good night";
+    if (hour >= 5 && hour < 12) greeting = "Good morning";
+    else if (hour >= 12 && hour < 17) greeting = "Good afternoon";
+    else if (hour >= 17 && hour < 21) greeting = "Good evening";
+
+    // a short friendly line, a different one each day
+    string[] messages = {
+        "Wishing you good health today 🌿",
+        "Small steps every day make you healthier 💪",
+        "Remember to drink enough water today 💧",
+        "Take care of yourself, you matter 💚",
+        "A good rest helps you heal faster 😊",
+        "Your health is our priority 🩺",
+        "Stay positive, stay healthy 🌞"
+    };
+    string message = messages[Clock.Now().DayOfYear % messages.Length];
+
+    ViewData["Subtitle"] = greeting + ", " + Model.Name + "! " + message;
 
     Serial? next = ViewBag.NextSerial;
     User? nextDoctor = next != null ? Db.GetUser(next.DoctorId) : null;
@@ -54,7 +73,7 @@ else
 <!-- NEW v21: reminders (medicines, follow-up, food advice) -->
 @if (doses.Count > 0 || followUp != null || dietRx != null)
 {
-    <div class="content-grid">
+    <div class="content-grid reminders-grid">
         <div class="stack">
             @if (doses.Count > 0)
             {

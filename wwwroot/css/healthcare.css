@@ -1047,3 +1047,6 @@ a:hover { color: var(--teal-deep); }
 @media (max-width: 991px) {
     .rx-grid { grid-template-columns: 1fr; }
 }
+
+/* space between the reminder cards and the stat cards (patient dashboard) */
+.reminders-grid { margin-bottom: 22px; }
