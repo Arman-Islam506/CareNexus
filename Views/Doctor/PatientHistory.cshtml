@@ -2,9 +2,11 @@
 @inject Db Db
 @{
     ViewData["Title"] = "Patient History";
-    ViewData["Subtitle"] = "All serials with you — search by patient ID, name, phone or email";
+    ViewData["Subtitle"] = "All serials with you — search by patient ID, name, phone, email or date";
 
     string? search = ViewBag.Search;
+    string? from = ViewBag.From;
+    string? to = ViewBag.To;
 
     int patients = Model.Select(r => r.Serial.PatientId).Distinct().Count();
     int visited = Model.Count(r => r.Serial.Status == SerialStatus.Done);
@@ -14,12 +16,17 @@
 
 <form class="toolbar" method="get">
     <input class="form-control search" name="search" value="@search" placeholder="ID (e.g. 101), name, phone or email" />
+    <label class="muted small" for="from">From</label>
+    <input class="form-control date-box" type="date" id="from" name="from" value="@from" />
+    <label class="muted small" for="to">To</label>
+    <input class="form-control date-box" type="date" id="to" name="to" value="@to" />
     <button class="btn btn-teal" type="submit">Search</button>
-    @if (!string.IsNullOrEmpty(search))
+    @if (!string.IsNullOrEmpty(search) || !string.IsNullOrEmpty(from) || !string.IsNullOrEmpty(to))
     {
         <a class="btn btn-outline-teal" asp-action="PatientHistory">Clear</a>
     }
 </form>
+<p class="muted small" style="margin-top:-8px">Tip: for one day, pick the same date in From and To.</p>
 
 <div class="stats-grid">
     <div class="stat-card"><span>Patients</span><strong>@patients</strong><small>In this result</small></div>

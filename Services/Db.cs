@@ -14,6 +14,8 @@ public class Db
     public IMongoCollection<Serial> Serials;
     public IMongoCollection<Prescription> Prescriptions;
     public IMongoCollection<ReportCheck> ReportChecks;      // "My Reports" history
+    public IMongoCollection<DoseLog> DoseLogs;              // NEW: medicines the patient marked "taken"
+    public IMongoCollection<MoneyEntry> MoneyEntries;       // NEW: doctor's own income / expense entries
 
     public Db(IMongoDatabase database)
     {
@@ -23,6 +25,8 @@ public class Db
         Serials = database.GetCollection<Serial>("Serials");
         Prescriptions = database.GetCollection<Prescription>("Prescriptions");
         ReportChecks = database.GetCollection<ReportCheck>("ReportChecks");
+        DoseLogs = database.GetCollection<DoseLog>("DoseLogs");
+        MoneyEntries = database.GetCollection<MoneyEntry>("MoneyEntries");
     }
 
     // MongoDB Ids look like "6735f1c2a4b5c6d7e8f90123".

@@ -38,3 +38,16 @@ public class Result
         return new Result { Ok = false, Message = message };
     }
 }
+
+// One row of the doctor's "Follow-ups" page
+public class FollowUpRow
+{
+    public Prescription Prescription { get; set; } = new Prescription();
+    public string PatientName { get; set; } = "";
+    public string PatientLoginId { get; set; } = "";
+    public string PatientPhone { get; set; } = "";
+    public string VisitDate { get; set; } = "";      // the visit when the prescription was written
+    public bool Booked { get; set; }                 // took a new serial after that visit?
+    public string BookedText { get; set; } = "";     // "Serial #4 · Thu, 3 Dec · 5:30 PM"
+    public int? MedicinePercent { get; set; }        // took 92% of the medicines (null = not tracked)
+}

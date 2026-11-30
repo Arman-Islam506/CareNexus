@@ -7,6 +7,13 @@
     Serial? next = ViewBag.NextSerial;
     User? nextDoctor = next != null ? Db.GetUser(next.DoctorId) : null;
     Chamber? nextChamber = next != null ? Db.GetChamber(next.ChamberId) : null;
+
+    // NEW v21: reminders
+    List<DoseRow> doses = ViewBag.TodayDoses;
+    DoseScore medicineScore = ViewBag.MedicineScore;
+    Prescription? followUp = ViewBag.FollowUp;
+    Serial? followUpSerial = ViewBag.FollowUpSerial;
+    Prescription? dietRx = ViewBag.DietPrescription;
 }
 
 <!-- next serial: big teal card -->
@@ -43,6 +50,84 @@ else
     </div>
 }
 
+
+<!-- NEW v21: reminders (medicines, follow-up, food advice) -->
+@if (doses.Count > 0 || followUp != null || dietRx != null)
+{
+    <div class="content-grid">
+        <div class="stack">
+            @if (doses.Count > 0)
+            {
+                ViewData["Back"] = "Index";
+                <partial name="_TodayMedicines" model="doses" />
+            }
+            else
+            {
+                <div class="panel">
+                    <h2>Today's medicines</h2>
+                    <p class="muted mb-0">No medicines to take today.</p>
+                </div>
+            }
+        </div>
+
+        <div class="stack">
+            @if (followUp != null)
+            {
+                DateTime fuDate = Clock.ParseDate(followUp.FollowUpDate);
+                int daysToGo = (fuDate - Clock.ParseDate(Clock.Today())).Days;
+                string whenText = daysToGo == 0 ? "today" : (daysToGo == 1 ? "tomorrow" : "in " + daysToGo + " days");
+                <div class="panel">
+                    <h2>Follow-up</h2>
+                    <div class="fu-box">
+                        <div class="fu-day">
+                            <small>@fuDate.ToString("MMM", System.Globalization.CultureInfo.InvariantCulture)</small>
+                            <b>@fuDate.Day</b>
+                            <small>@fuDate.ToString("ddd", System.Globalization.CultureInfo.InvariantCulture)</small>
+                        </div>
+                        <div>
+                            <b>Follow-up with @Db.UserName(followUp.DoctorId) @whenText</b>
+                            @if (followUp.FollowUp != "")
+                            {
+                                <div class="muted">@followUp.FollowUp</div>
+                            }
+                            <div class="mt-1">
+                                @if (followUpSerial != null)
+                                {
+                                    <span class="pill-ok">✓ Serial #@followUpSerial.SerialNo booked · @Clock.NiceDate(followUpSerial.Date)</span>
+                                }
+                                else
+                                {
+                                    <a class="btn btn-sm btn-teal" asp-action="TakeSerial">Book serial</a>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+
+            @if (dietRx != null)
+            {
+                <div class="panel">
+                    <h2>Food advice</h2>
+                    <div class="food">
+                        <b>From @Db.UserName(dietRx.DoctorId)</b>
+                        <ul>
+                            @foreach (string line in dietRx.Diet.Split(new char[] { '\n', '.' }))
+                            {
+                                if (line.Trim() != "")
+                                {
+                                    <li>@line.Trim()</li>
+                                }
+                            }
+                        </ul>
+                    </div>
+                    <div class="muted small mt-2">Written by your doctor on @Clock.LongDate(dietRx.DayText())</div>
+                </div>
+            }
+        </div>
+    </div>
+}
+
 <!-- 3 boxes -->
 <div class="stats-grid">
     <div class="stat-card has-icon">
@@ -62,6 +147,12 @@ else
         <span>Completed visits</span>
         <strong>@ViewBag.VisitCount</strong>
         <small>All time</small>
+    </div>
+    <div class="stat-card has-icon">
+        <span class="stat-icon tint-green"><partial name="_Icon" model="@("pill")" /></span>
+        <span>Medicines taken</span>
+        <strong>@(medicineScore.Percent() == null ? "—" : medicineScore.Percent() + "%")</strong>
+        <small><a asp-action="MyMedicines">See my record</a></small>
     </div>
 </div>
 

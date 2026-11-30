@@ -1,0 +1,72 @@
+@model List<DoseRow>
+@* Today's medicines with "Mark taken" buttons.
+   Used on the patient dashboard and on "My Medicines".
+   ViewData["Back"] = which page to come back to after a button ("Index" or "MyMedicines"). *@
+@{
+    string back = ViewData["Back"] as string ?? "Index";
+    int takenCount = Model.Count(d => d.Taken);
+    int percent = Model.Count == 0 ? 0 : (int)Math.Round(takenCount * 100.0 / Model.Count);
+
+    // the 3 times of day with a small label
+    string[] slots = { "Morning", "Noon", "Night" };
+    string[] hints = { "after breakfast", "after lunch", "after dinner" };
+    string[] emojis = { "🌅", "☀️", "🌙" };
+
+    // short names: "Tab. Napa 500 mg — 2 days left, Seclo ..."
+    List<string> leftTexts = new List<string>();
+    foreach (DoseRow d in Model)
+    {
+        string text = d.Name + ": " + d.DaysLeft.ToLower();
+        if (!leftTexts.Contains(text)) leftTexts.Add(text);
+    }
+}
+
+<div class="panel">
+    <div class="panel-heading">
+        <h2>💊 Today's medicines</h2>
+        @if (back == "Index")
+        {
+            <a asp-action="MyMedicines">See full record →</a>
+        }
+    </div>
+    <div class="d-flex justify-content-between small mb-1">
+        <span class="muted">Press "Mark taken" after you take each one</span>
+        <b>@takenCount of @Model.Count taken</b>
+    </div>
+    <div class="prog mb-2"><div style="width:@(percent)%"></div></div>
+
+    @for (int i = 0; i < slots.Length; i++)
+    {
+        string slot = slots[i];
+        List<DoseRow> inSlot = Model.Where(d => d.Slot == slot).ToList();
+        if (inSlot.Count == 0) continue;
+
+        <div class="dose-slot">
+            <div class="slot-name">@emojis[i] @slot<small>@hints[i]</small></div>
+            <div class="dose-list">
+                @foreach (DoseRow d in inSlot)
+                {
+                    string doseText = d.Dose == "1" ? "" : " ×" + d.Dose;
+                    <form method="post" asp-action="@(d.Taken ? "UndoDose" : "TakeDose")" class="dose @(d.Taken ? "taken" : "")">
+                        <input type="hidden" name="prescriptionId" value="@d.PrescriptionId" />
+                        <input type="hidden" name="itemIndex" value="@d.ItemIndex" />
+                        <input type="hidden" name="slot" value="@d.Slot" />
+                        <input type="hidden" name="back" value="@back" />
+                        @if (d.Taken)
+                        {
+                            <span>✓ @(d.Name + doseText)</span>
+                            <button class="btn btn-link btn-undo" type="submit" title="Ticked by mistake? Undo">Undo</button>
+                        }
+                        else
+                        {
+                            <span title="@d.When">@(d.Name + doseText)</span>
+                            <button class="btn btn-teal" type="submit">Mark taken</button>
+                        }
+                    </form>
+                }
+            </div>
+        </div>
+    }
+
+    <div class="muted small mt-2">@string.Join(" · ", leftTexts)</div>
+</div>

@@ -32,24 +32,61 @@
     <p><small class="muted">Diagnosis:</small> <b>@Model.Diagnosis</b></p>
 
     <div class="rx-symbol">℞</div>
-    <ol class="rx-medicines">
-        @foreach (string line in Model.Medicines.Split('\n'))
-        {
-            if (line.Trim() != "")
+    @if (Model.Items.Count > 0)
+    {
+        <!-- NEW v21: medicines from the rows, in the same layout every time -->
+        <table class="rx-table">
+            @for (int i = 0; i < Model.Items.Count; i++)
             {
-                <li>@line.Trim()</li>
+                MedicineItem item = Model.Items[i];
+                <tr>
+                    <td class="rx-no">@(i + 1).</td>
+                    <td><b>@item.Name</b></td>
+                    <td class="rx-dose">@item.DoseText()</td>
+                    <td>@(item.When == "—" ? "" : item.When)</td>
+                    <td>@item.DurationText()</td>
+                </tr>
             }
-        }
-    </ol>
+        </table>
+        <p class="muted small mt-1 mb-3">Dose = Morning + Noon + Night</p>
+    }
+    else
+    {
+        <!-- old prescriptions: medicines as text lines -->
+        <ol class="rx-medicines">
+            @foreach (string line in Model.Medicines.Split('\n'))
+            {
+                if (line.Trim() != "")
+                {
+                    <li>@line.Trim()</li>
+                }
+            }
+        </ol>
+    }
 
     @if (Model.Advice != "")
     {
         <h6>Advice</h6>
         <p class="rx-pre">@Model.Advice</p>
     }
-    @if (Model.FollowUp != "")
+    @if (Model.Diet != "")
+    {
+        <h6>Food / diet advice</h6>
+        <p class="rx-pre">@Model.Diet</p>
+    }
+    @if (Model.FollowUpDate != "" || Model.FollowUp != "")
     {
         <h6>Follow-up</h6>
-        <p>@Model.FollowUp</p>
+        <p>
+            @if (Model.FollowUpDate != "")
+            {
+                <b>@Clock.LongDate(Model.FollowUpDate)</b>
+            }
+            @if (Model.FollowUpDate != "" && Model.FollowUp != "")
+            {
+                <text> · </text>
+            }
+            @Model.FollowUp
+        </p>
     }
 </div>

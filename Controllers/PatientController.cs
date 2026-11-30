@@ -16,9 +16,12 @@ public class PatientController : Controller
     private readonly BookingService _booking;
     private readonly GeminiService _gemini;
     private readonly IWebHostEnvironment _env;
+    private readonly MedicineTracker _tracker;
 
-    public PatientController(Db db, QueueService queue, BookingService booking, GeminiService gemini, IWebHostEnvironment env)
+    public PatientController(Db db, QueueService queue, BookingService booking, GeminiService gemini, IWebHostEnvironment env,
+                             MedicineTracker tracker)
     {
+        _tracker = tracker;
         _db = db;
         _queue = queue;
         _booking = booking;
@@ -66,7 +69,136 @@ public class PatientController : Controller
         ViewBag.PrescriptionCount = _db.Prescriptions.CountDocuments(p => p.PatientId == myId);
         ViewBag.VisitCount = _db.Serials.CountDocuments(s => s.PatientId == myId && s.Status == SerialStatus.Done);
 
+        // ---- NEW v21: reminders ----
+        string today = Clock.Today();
+
+        // 1) today's medicines (from the newest prescription of each doctor)
+        ViewBag.TodayDoses = _tracker.TodayDoses(myId);
+
+        // how well I took the medicines of my active prescriptions
+        DoseScore total = new DoseScore();
+        foreach (Prescription p in _tracker.ActivePrescriptions(myId))
+        {
+            DoseScore one = _tracker.ScoreOf(p);
+            total.Taken += one.Taken;
+            total.Due += one.Due;
+        }
+        ViewBag.MedicineScore = total;
+
+        // 2) my next follow-up (today or later)
+        List<Prescription> myPrescriptions = _db.Prescriptions.Find(p => p.PatientId == myId).ToList();
+        Prescription? followUp = myPrescriptions
+            .Where(p => p.FollowUpDate != "" && string.Compare(p.FollowUpDate, today) >= 0)
+            .OrderBy(p => p.FollowUpDate)
+            .FirstOrDefault();
+        ViewBag.FollowUp = followUp;
+        ViewBag.FollowUpSerial = null;
+        if (followUp != null)
+        {
+            // did I already book a serial with that doctor after the visit?
+            string doctorId = followUp.DoctorId;
+            string visitDay = followUp.DayText();
+            List<Serial> withDoctor = _db.Serials.Find(s => s.PatientId == myId && s.DoctorId == doctorId).ToList();
+            ViewBag.FollowUpSerial = withDoctor
+                .Where(s => string.Compare(s.Date, visitDay) > 0 && s.Status != SerialStatus.Absent)
+                .OrderBy(s => s.Date).ThenBy(s => s.SlotTime)
+                .FirstOrDefault();
+        }
+
+        // 3) food advice from my newest prescription that has one
+        ViewBag.DietPrescription = myPrescriptions
+            .Where(p => p.Diet != "")
+            .OrderByDescending(p => p.CreatedAt)
+            .FirstOrDefault();
+
         return View(me);
+    }
+
+    // ===================== MY MEDICINES (NEW v21) =====================
+
+    // /Patient/MyMedicines?id=(prescription id)
+    public IActionResult MyMedicines(string? id)
+    {
+        string myId = MyId();
+
+        // my prescriptions that have medicine rows, newest first
+        List<Prescription> list = _db.Prescriptions.Find(p => p.PatientId == myId).ToList();
+        list = list.Where(p => p.Items.Count > 0).OrderByDescending(p => p.CreatedAt).ToList();
+        ViewBag.Prescriptions = list;
+
+        // the chosen one (or the newest)
+        Prescription? chosen = list.FirstOrDefault(p => p.Id == id);
+        if (chosen == null) chosen = list.FirstOrDefault();
+        ViewBag.Chosen = chosen;
+
+        if (chosen != null)
+        {
+            ViewBag.Cards = _tracker.CardsOf(chosen);
+            ViewBag.Score = _tracker.ScoreOf(chosen);
+        }
+
+        ViewBag.TodayDoses = _tracker.TodayDoses(myId);
+        return View(_db.GetUser(myId));
+    }
+
+    // "Mark taken" button
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public IActionResult TakeDose(string prescriptionId, int itemIndex, string slot, string? back)
+    {
+        string myId = MyId();
+        string today = Clock.Today();
+        Prescription? p = _db.GetPrescription(prescriptionId);
+
+        // checks: my prescription, the row exists, the medicine is taken at this time today
+        bool ok = p != null && p.PatientId == myId
+                  && itemIndex >= 0 && itemIndex < p.Items.Count
+                  && p.Items[itemIndex].HasSlot(slot)
+                  && MedicineTracker.RunsOn(p, p.Items[itemIndex], today);
+
+        if (!ok)
+        {
+            TempData["Error"] = "This dose can't be marked now.";
+        }
+        else
+        {
+            // save it only once
+            long already = _db.DoseLogs.CountDocuments(d => d.PatientId == myId && d.PrescriptionId == prescriptionId
+                                                         && d.ItemIndex == itemIndex && d.Date == today && d.Slot == slot);
+            if (already == 0)
+            {
+                DoseLog log = new DoseLog();
+                log.PatientId = myId;
+                log.PrescriptionId = prescriptionId;
+                log.ItemIndex = itemIndex;
+                log.MedicineName = p!.Items[itemIndex].Name;
+                log.Date = today;
+                log.Slot = slot;
+                log.TakenAt = Clock.NowText();
+                _db.DoseLogs.InsertOne(log);
+            }
+        }
+
+        return BackTo(back, prescriptionId);
+    }
+
+    // "Undo" (only for today, if ticked by mistake)
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public IActionResult UndoDose(string prescriptionId, int itemIndex, string slot, string? back)
+    {
+        string myId = MyId();
+        string today = Clock.Today();
+        _db.DoseLogs.DeleteOne(d => d.PatientId == myId && d.PrescriptionId == prescriptionId
+                                 && d.ItemIndex == itemIndex && d.Date == today && d.Slot == slot);
+        return BackTo(back, prescriptionId);
+    }
+
+    // go back to the dashboard or to "My Medicines"
+    private IActionResult BackTo(string? back, string prescriptionId)
+    {
+        if (back == "MyMedicines") return RedirectToAction("MyMedicines", new { id = prescriptionId });
+        return RedirectToAction("Index");
     }
 
     // ===================== DOCTORS LIST =====================

@@ -6,25 +6,117 @@
     Serial s = ViewBag.Serial;
     User? p = ViewBag.Patient;
     ReportCheck? report = ViewBag.LatestReport;
+    Prescription? lastRx = ViewBag.LastPrescription;
+    DoseScore? lastScore = ViewBag.LastScore;
+    List<string> medicineNames = ViewBag.MedicineNames;
+    bool isOldStyle = ViewBag.IsOldStyle;
+
+    // today + 7 / 14 / 30 days (for the quick follow-up buttons)
+    string plus7 = Clock.DateText(Clock.Now().Date.AddDays(7));
+    string plus14 = Clock.DateText(Clock.Now().Date.AddDays(14));
+    string plus30 = Clock.DateText(Clock.Now().Date.AddDays(30));
 }
 
-<div class="content-grid">
-    <!-- left: the prescription form (notepad) -->
+<div class="content-grid rx-grid">
+    <!-- left: the prescription form -->
     <form class="panel" method="post" asp-action="Prescription">
         <input type="hidden" name="serialId" value="@s.Id" />
 
         <label class="form-label" for="diagnosis">Diagnosis</label>
         <input class="form-control" id="diagnosis" name="diagnosis" value="@Model.Diagnosis" placeholder="e.g. Viral fever" required />
 
-        <label class="form-label mt-3" for="medicines">Medicines (one per line)</label>
-        <textarea class="form-control notepad" id="medicines" name="medicines" rows="7" required
-                  placeholder="Tab. Napa 500 mg — 1+1+1, after meal, 5 days">@Model.Medicines</textarea>
+        <!-- medicine rows -->
+        <label class="form-label mt-3 d-block">
+            Medicines
+            <span class="muted small">Type the name, then the dose: 1 = take, 0 = skip (½ and 2 also work)</span>
+        </label>
 
-        <label class="form-label mt-3" for="advice">Advice</label>
-        <textarea class="form-control" id="advice" name="advice" rows="3" placeholder="Rest, drink water, tests to do ...">@Model.Advice</textarea>
+        @if (isOldStyle)
+        {
+            <div class="alert alert-warning py-2 small">
+                This prescription was written before medicine rows existed. Please set the doses for each row and save,
+                so the patient gets reminders.
+            </div>
+        }
 
-        <label class="form-label mt-3" for="followUp">Follow-up</label>
-        <input class="form-control" id="followUp" name="followUp" value="@Model.FollowUp" placeholder="e.g. After 7 days with reports" />
+        <div class="table-responsive">
+            <table class="med-table">
+                <thead>
+                    <tr>
+                        <th>Medicine name</th>
+                        <th class="text-center">Morning</th>
+                        <th class="text-center">Noon</th>
+                        <th class="text-center">Night</th>
+                        <th class="text-center">For</th>
+                        <th></th>
+                        <th>When</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody id="medRows">
+                    @foreach (MedicineItem item in Model.Items)
+                    {
+                        <tr class="med-row">
+                            <td><input class="form-control" name="medName" value="@item.Name" list="medicineList" placeholder="e.g. Tab. Napa 500 mg" /></td>
+                            <td><input class="form-control dose-in" name="morning" value="@item.Morning" maxlength="3" /></td>
+                            <td><input class="form-control dose-in" name="noon" value="@item.Noon" maxlength="3" /></td>
+                            <td><input class="form-control dose-in" name="night" value="@item.Night" maxlength="3" /></td>
+                            <td class="col-days"><input class="form-control text-center" name="duration" value="@(item.Duration > 0 ? item.Duration.ToString() : "")" placeholder="5" inputmode="numeric" /></td>
+                            <td class="col-unit">
+                                <select class="form-select" name="unit">
+                                    <option value="days" selected="@(item.Unit == "days")">days</option>
+                                    <option value="weeks" selected="@(item.Unit == "weeks")">weeks</option>
+                                    <option value="months" selected="@(item.Unit == "months")">months</option>
+                                    <option value="continue" selected="@(item.Unit == "continue")">continue</option>
+                                </select>
+                            </td>
+                            <td class="col-when">
+                                <select class="form-select" name="when">
+                                    <option value="After meal" selected="@(item.When == "After meal")">After meal</option>
+                                    <option value="Before meal" selected="@(item.When == "Before meal")">Before meal</option>
+                                    <option value="—" selected="@(item.When == "—")">—</option>
+                                </select>
+                            </td>
+                            <td><button type="button" class="del-btn" data-remove-row title="Remove this medicine">✕</button></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <!-- medicine names used before (the browser suggests them while typing) -->
+        <datalist id="medicineList">
+            @foreach (string name in medicineNames)
+            {
+                <option value="@name"></option>
+            }
+        </datalist>
+
+        <button type="button" class="btn btn-sm btn-outline-teal" id="addRow">+ Add medicine</button>
+        <span class="muted small ms-2">Empty rows are skipped when you save.</span>
+
+        <label class="form-label mt-4 d-block" for="advice">Advice</label>
+        <textarea class="form-control" id="advice" name="advice" rows="2" placeholder="Rest, tests to do ...">@Model.Advice</textarea>
+
+        <label class="form-label mt-3" for="diet">Food / diet advice <span class="muted small">(optional, shown on the patient's dashboard)</span></label>
+        <textarea class="form-control" id="diet" name="diet" rows="2" placeholder="e.g. Avoid oily food. Drink 8 glasses of water.">@Model.Diet</textarea>
+
+        <div class="row g-2 mt-2">
+            <div class="col-md-5">
+                <label class="form-label" for="followUpDate">Follow-up date</label>
+                <input class="form-control" type="date" id="followUpDate" name="followUpDate" value="@Model.FollowUpDate" />
+                <div class="quick-days">
+                    <button type="button" class="btn btn-outline-teal" data-followup="@plus7">+7 days</button>
+                    <button type="button" class="btn btn-outline-teal" data-followup="@plus14">+14 days</button>
+                    <button type="button" class="btn btn-outline-teal" data-followup="@plus30">+1 month</button>
+                    <button type="button" class="btn btn-link btn-sm" data-followup="">No follow-up</button>
+                </div>
+            </div>
+            <div class="col-md-7">
+                <label class="form-label" for="followUp">Follow-up note</label>
+                <input class="form-control" id="followUp" name="followUp" value="@Model.FollowUp" placeholder="e.g. Bring your CBC report" />
+            </div>
+        </div>
 
         <div class="d-flex gap-2 mt-4">
             <button class="btn btn-teal" type="submit">Save prescription</button>
@@ -33,65 +125,150 @@
     </form>
 
     <!-- right: patient info -->
-    <div class="panel">
-        <h2>Patient</h2>
-        <div class="profile-row">
-            @if (p != null && p.PhotoUrl != "")
-            {
-                <img class="avatar avatar-lg avatar-photo" src="@p.PhotoUrl" alt="@p.Name" />
-            }
-            else
-            {
-                <span class="avatar avatar-lg">@(p != null ? p.FirstLetter() : "?")</span>
-            }
-            <div>
-                <h3>@(p?.Name ?? "Unknown")</h3>
-                <span class="muted">ID @p?.LoginId · Serial #@s.SerialNo · @Clock.NiceDate(s.Date)</span>
+    <div class="stack">
+        <div class="panel">
+            <h2>Patient</h2>
+            <div class="profile-row">
+                @if (p != null && p.PhotoUrl != "")
+                {
+                    <img class="avatar avatar-lg avatar-photo" src="@p.PhotoUrl" alt="@p.Name" />
+                }
+                else
+                {
+                    <span class="avatar avatar-lg">@(p != null ? p.FirstLetter() : "?")</span>
+                }
+                <div>
+                    <h3>@(p?.Name ?? "Unknown")</h3>
+                    <span class="muted">ID @p?.LoginId · Serial #@s.SerialNo · @Clock.NiceDate(s.Date)</span>
+                </div>
             </div>
+            <div class="detail-grid">
+                <div><small>Age</small><b>@(p?.Age?.ToString() ?? "—")</b></div>
+                <div><small>Gender</small><b>@(string.IsNullOrEmpty(p?.Gender) ? "—" : p.Gender)</b></div>
+                <div><small>Blood group</small><b>@(string.IsNullOrEmpty(p?.BloodGroup) ? "—" : p.BloodGroup)</b></div>
+            </div>
+            <hr />
+            <p><small class="muted d-block">Problem</small>@s.Problem</p>
+            <p class="mb-0"><small class="muted d-block">Previous visits with you</small>@ViewBag.PreviousVisits</p>
+            @if (p != null)
+            {
+                <a class="btn btn-sm btn-outline-teal mt-3" asp-action="PatientHistory" asp-route-search="@p.LoginId">See history</a>
+            }
         </div>
-        <div class="detail-grid">
-            <div><small>Age</small><b>@(p?.Age?.ToString() ?? "—")</b></div>
-            <div><small>Gender</small><b>@(string.IsNullOrEmpty(p?.Gender) ? "—" : p.Gender)</b></div>
-            <div><small>Blood group</small><b>@(string.IsNullOrEmpty(p?.BloodGroup) ? "—" : p.BloodGroup)</b></div>
-        </div>
-        <hr />
-        <p><small class="muted d-block">Problem</small>@s.Problem</p>
-        <p class="mb-0"><small class="muted d-block">Previous visits with you</small>@ViewBag.PreviousVisits</p>
-        @if (p != null)
+
+        <!-- NEW: did the patient take the medicines of my last prescription? -->
+        @if (lastRx != null && lastScore != null)
         {
-            <a class="btn btn-sm btn-outline-teal mt-3" asp-action="PatientHistory" asp-route-search="@p.LoginId">See history</a>
+            int? percent = lastScore.Percent();
+            <div class="panel">
+                <h2>Last prescription</h2>
+                @if (percent == null)
+                {
+                    <p class="muted mb-0">Prescription of @Clock.LongDate(lastRx.DayText()) — no doses to count yet.</p>
+                }
+                else
+                {
+                    string color = percent >= 80 ? "var(--success)" : (percent >= 50 ? "#f59e0b" : "var(--danger)");
+                    <div class="adh">
+                        <div class="ring ring-sm" style="background:conic-gradient(@color 0 @(percent)%, #fee2e2 @(percent)% 100%)"><div>@percent%</div></div>
+                        <div>
+                            <b>Took @lastScore.Taken of @lastScore.Due doses</b>
+                            <div class="muted small">
+                                Prescription of @Clock.LongDate(lastRx.DayText())
+                                @if (lastScore.Missed > 0)
+                                {
+                                    <text> · missed @lastScore.Missed (last: @lastScore.LastMissed)</text>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                    <div class="muted small">Marked by the patient in "My Medicines".</div>
+                }
+            </div>
         }
 
         <!-- the patient's last report check (from Report Checker) -->
-        <hr />
-        <small class="muted d-block">Latest report check</small>
-        @if (report == null)
-        {
-            <p class="muted mb-0">The patient has not checked any report.</p>
-        }
-        else
-        {
-            <p class="mb-1">
-                @Clock.LongDateTime(report.CreatedAt)
-                @if (report.IsCritical)
-                {
-                    <span class="status status-high ms-1">Very far from normal</span>
-                }
-            </p>
-            <p class="mb-2"><b>@report.Summary</b></p>
-
-            @* show only the values that are not normal *@
-            foreach (ReportFinding f in report.Findings)
+        <div class="panel">
+            <h2>Latest report check</h2>
+            @if (report == null)
             {
-                if (f.Level == "High" || f.Level == "Low")
-                {
-                    <div class="d-flex justify-content-between small border-bottom py-1">
-                        <span>@f.Test: <b>@f.Value</b> @f.Unit</span>
-                        <span class="status status-@f.Level.ToLower()">@f.Level</span>
-                    </div>
-                }
+                <p class="muted mb-0">The patient has not checked any report.</p>
             }
-            <a class="btn btn-sm btn-outline-teal mt-3" asp-action="PatientReport" asp-route-id="@report.Id">View full report</a>
-        }
+            else
+            {
+                <p class="mb-1">
+                    @Clock.LongDateTime(report.CreatedAt)
+                    @if (report.IsCritical)
+                    {
+                        <span class="status status-high ms-1">Very far from normal</span>
+                    }
+                </p>
+                <p class="mb-2"><b>@report.Summary</b></p>
+
+                @* show only the values that are not normal *@
+                foreach (ReportFinding f in report.Findings)
+                {
+                    if (f.Level == "High" || f.Level == "Low")
+                    {
+                        <div class="d-flex justify-content-between small border-bottom py-1">
+                            <span>@f.Test: <b>@f.Value</b> @f.Unit</span>
+                            <span class="status status-@f.Level.ToLower()">@f.Level</span>
+                        </div>
+                    }
+                }
+                <a class="btn btn-sm btn-outline-teal mt-3" asp-action="PatientReport" asp-route-id="@report.Id">View full report</a>
+            }
+        </div>
     </div>
 </div>
+
+@section Scripts {
+    <script>
+        // ---- medicine rows ----
+        var rowsBox = document.getElementById('medRows');
+
+        // "+ Add medicine": copy the first row and empty it
+        document.getElementById('addRow').addEventListener('click', function () {
+            var first = rowsBox.querySelector('.med-row');
+            var copy = first.cloneNode(true);
+            copy.querySelectorAll('input').forEach(function (box) {
+                box.value = box.classList.contains('dose-in') ? '0' : '';
+            });
+            copy.querySelector('select[name="unit"]').value = 'days';
+            copy.querySelector('select[name="when"]').value = 'After meal';
+            rowsBox.appendChild(copy);
+            colorDoses();
+            copy.querySelector('input[name="medName"]').focus();
+        });
+
+        // "✕": remove a row (the last row is only emptied)
+        rowsBox.addEventListener('click', function (e) {
+            if (!e.target.matches('[data-remove-row]')) return;
+            var row = e.target.closest('.med-row');
+            if (rowsBox.querySelectorAll('.med-row').length > 1) {
+                row.remove();
+            } else {
+                row.querySelectorAll('input').forEach(function (box) {
+                    box.value = box.classList.contains('dose-in') ? '0' : '';
+                });
+            }
+        });
+
+        // dose boxes that are not 0 get a teal colour
+        function colorDoses() {
+            document.querySelectorAll('.dose-in').forEach(function (box) {
+                var v = box.value.trim();
+                box.classList.toggle('on', v !== '' && v !== '0');
+            });
+        }
+        rowsBox.addEventListener('input', colorDoses);
+        colorDoses();
+
+        // ---- follow-up quick buttons (+7 / +14 / +1 month) ----
+        document.querySelectorAll('[data-followup]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                document.getElementById('followUpDate').value = btn.dataset.followup;
+            });
+        });
+    </script>
+}

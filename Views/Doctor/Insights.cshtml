@@ -1,0 +1,324 @@
+@model InsightsData
+@{
+    ViewData["Title"] = "My Insights";
+    ViewData["Subtitle"] = "Your month at a glance · " + Model.MonthTitle;
+
+    string today = ViewBag.Today;
+
+    // the date box of the "Add entry" form: today if we look at this month, else the 1st of that month
+    string entryDate = today.StartsWith(Model.Month) ? today : Model.Month + "-01";
+
+    // width of the expense bar (income bar = 100%)
+    int expenseBar = 0;
+    if (Model.TotalIncome > 0)
+    {
+        expenseBar = (int)Math.Round(Model.Expense * 100.0 / Model.TotalIncome);
+        if (expenseBar > 100) expenseBar = 100;
+    }
+    int ratio = Model.ExpensePercent ?? 0;
+    if (ratio > 100) ratio = 100;
+
+    // time bar: 0 .. 15 minutes
+    double avg = Model.AvgMinutes ?? 0;
+    int avgBar = (int)Math.Round(Math.Min(avg, 15) * 100 / 15);
+    int slotBar = (int)Math.Round(QueueService.SlotMinutes * 100.0 / 15);
+}
+
+<!-- month picker -->
+<form class="ins-toolbar" method="get">
+    <div class="muted">
+        @if (Model.PrevPatientsSeen > 0)
+        {
+            <text>Compared with <b>@Model.PrevMonthTitle</b></text>
+        }
+        else
+        {
+            <text>No data for <b>@Model.PrevMonthTitle</b> to compare</text>
+        }
+    </div>
+    <select class="form-select" name="month" onchange="this.form.submit()">
+        @foreach (Option m in Model.MonthOptions)
+        {
+            <option value="@m.Value" selected="@(m.Value == Model.Month)">@m.Text</option>
+        }
+    </select>
+</form>
+
+<!-- 4 cards -->
+<div class="stats-grid">
+    <div class="stat-card has-icon">
+        <span class="stat-icon tint-teal"><partial name="_Icon" model="@("users")" /></span>
+        <span>Patients seen</span>
+        <strong>@Model.PatientsSeen</strong>
+        @if (Model.TrendPercent == null)
+        {
+            <small>Completed visits</small>
+        }
+        else if (Model.TrendPercent >= 0)
+        {
+            <small class="trend-up">▲ @Model.TrendPercent% vs @(Model.PrevMonthTitle.Split(' ')[0])</small>
+        }
+        else
+        {
+            <small class="trend-down">▼ @(-Model.TrendPercent)% vs @(Model.PrevMonthTitle.Split(' ')[0])</small>
+        }
+    </div>
+    <div class="stat-card has-icon">
+        <span class="stat-icon tint-sky"><partial name="_Icon" model="@("clock")" /></span>
+        <span>Avg time per patient</span>
+        <strong>@(Model.AvgMinutes == null ? "—" : Model.AvgMinutes + " min")</strong>
+        <small>Slot is @QueueService.SlotMinutes min</small>
+    </div>
+    <div class="stat-card has-icon">
+        <span class="stat-icon tint-amber"><partial name="_Icon" model="@("money")" /></span>
+        <span>Income</span>
+        <strong>@Clock.Taka(Model.TotalIncome)</strong>
+        <small>Fees @Clock.Taka(Model.FeeIncome) + other @Clock.Taka(Model.ManualIncome)</small>
+    </div>
+    <div class="stat-card has-icon">
+        <span class="stat-icon tint-green"><partial name="_Icon" model="@("check")" /></span>
+        <span>Net income</span>
+        <strong>@Clock.Taka(Model.Net)</strong>
+        <small>After @Clock.Taka(Model.Expense) expenses</small>
+    </div>
+</div>
+
+<div class="content-grid">
+    <!-- patients per day chart -->
+    <div class="panel">
+        <div class="panel-heading">
+            <h2>Patients per day</h2>
+            <small class="muted">Grey = no chamber that day</small>
+        </div>
+        <div class="bar-chart">
+            @foreach (DayBar bar in Model.Days)
+            {
+                int height = 2;
+                if (Model.MaxPerDay > 0 && bar.Count > 0) height = (int)Math.Round(bar.Count * 100.0 / Model.MaxPerDay);
+                string label = (bar.Day == 1 || bar.Day % 5 == 0) ? bar.Day.ToString() : "";
+                <div class="bar-col" title="@Clock.LongDate(bar.Date): @bar.Count patients">
+                    <div class="bar @(bar.HasChamber ? "" : "bar-off")" style="height:@(height)%"></div>
+                    <span>@label</span>
+                </div>
+            }
+        </div>
+        <div class="chart-foot">
+            <span>Busiest day: <b>@Model.BusiestDay</b></span>
+            <span>Daily average: <b>@Model.DailyAverage</b></span>
+            <span>Days worked: <b>@Model.WorkedDays</b></span>
+        </div>
+    </div>
+
+    <!-- income vs expense -->
+    <div class="panel">
+        <h2>Income vs expense</h2>
+        <div class="ie-row">
+            <div class="lbl"><span>Income</span><b>@Clock.Taka(Model.TotalIncome)</b></div>
+            <div class="ie-track"><div class="ie-fill" style="width:@(Model.TotalIncome > 0 ? 100 : 0)%;background:var(--teal)"></div></div>
+        </div>
+        <div class="ie-row">
+            <div class="lbl"><span>Expenses</span><b>@Clock.Taka(Model.Expense)</b></div>
+            <div class="ie-track"><div class="ie-fill" style="width:@(expenseBar)%;background:#f59e0b"></div></div>
+        </div>
+        @if (Model.ExpensePercent != null)
+        {
+            <div class="ratio-box">
+                <div class="ring" style="background:conic-gradient(#f59e0b 0 @(ratio)%, var(--teal) @(ratio)% 100%)"><div>@Model.ExpensePercent%</div></div>
+                <div>
+                    <b>Expense ratio</b>
+                    <div class="muted">For every ৳100 earned, @("৳" + Model.ExpensePercent) goes to costs. You keep @("৳" + (100 - ratio)).</div>
+                </div>
+            </div>
+        }
+        else
+        {
+            <p class="muted mb-0">No income this month yet.</p>
+        }
+    </div>
+</div>
+
+<div class="content-grid">
+    <!-- time with patients -->
+    <div class="panel">
+        <div class="panel-heading">
+            <h2>Time with patients</h2>
+            <small class="muted">From the assistant's timer</small>
+        </div>
+        @if (Model.AvgMinutes == null)
+        {
+            <p class="muted">No timed visits this month.</p>
+        }
+        else
+        {
+            <div class="time-scale">
+                <div class="time-fill" style="width:@(avgBar)%"></div>
+                <span class="time-mark" style="left:@(avgBar)%">@Model.AvgMinutes min</span>
+                <span class="time-mark time-mark-slot" style="left:@(slotBar)%">@QueueService.SlotMinutes min slot</span>
+            </div>
+            <div class="muted small d-flex justify-content-between"><span>0 min</span><span>15 min</span></div>
+            <div class="mini-grid">
+                <div class="mini"><b>@Model.Shortest min</b><small>Shortest visit</small></div>
+                <div class="mini"><b>@Model.Longest min</b><small>Longest visit</small></div>
+                <div class="mini"><b>@Model.TotalHours h</b><small>Total with patients</small></div>
+            </div>
+        }
+
+        <h2 class="mt-4">By chamber</h2>
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead><tr><th>Chamber</th><th>Patients</th><th>Avg time</th><th>No-show</th><th class="text-end">Income</th></tr></thead>
+                <tbody>
+                    @foreach (ChamberStat c in Model.Chambers)
+                    {
+                        <tr>
+                            <td><b>@c.Title</b><small class="d-block muted">@c.DaysText</small></td>
+                            <td>@c.Patients</td>
+                            <td>@(c.AvgMinutes == null ? "—" : c.AvgMinutes + " min")</td>
+                            <td>@(c.NoShowPercent == null ? "—" : c.NoShowPercent + "%")</td>
+                            <td class="text-end"><b>@Clock.Taka(c.Income)</b></td>
+                        </tr>
+                    }
+                    @if (Model.Chambers.Count == 0)
+                    {
+                        <tr><td colspan="5" class="muted text-center py-3">No chambers yet.</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- highlights -->
+    <div class="panel">
+        <h2>Highlights</h2>
+        <div class="hl">
+            <span class="stat-icon tint-green"><partial name="_Icon" model="@("check")" /></span>
+            <div><b>On time @(Model.OnTimePercent == null ? "—" : Model.OnTimePercent + "%")</b><small class="muted">Patients seen within 15 min of their booked time</small></div>
+        </div>
+        <div class="hl">
+            <span class="stat-icon tint-red"><partial name="_Icon" model="@("x")" /></span>
+            <div><b>No-show @(Model.NoShowPercent == null ? "—" : Model.NoShowPercent + "%")</b><small class="muted">@Model.AbsentCount patients absent twice</small></div>
+        </div>
+        <div class="hl">
+            <span class="stat-icon tint-indigo"><partial name="_Icon" model="@("calendar")" /></span>
+            <div><b>@Model.BusiestDay</b><small class="muted">@("Your busiest day" + (Model.BusiestAverage > 0 ? " (avg " + Model.BusiestAverage + " patients)" : ""))</small></div>
+        </div>
+        @if (Model.AvgMinutes != null)
+        {
+            double diff = Math.Round(QueueService.SlotMinutes - Model.AvgMinutes.Value, 1);
+            <div class="hl">
+                <span class="stat-icon tint-sky"><partial name="_Icon" model="@("clock")" /></span>
+                @if (diff >= 0)
+                {
+                    <div><b>@diff min faster</b><small class="muted">than the @QueueService.SlotMinutes-min slot, so patients wait less</small></div>
+                }
+                else
+                {
+                    <div><b>@(-diff) min slower</b><small class="muted">than the @QueueService.SlotMinutes-min slot, so the queue runs late</small></div>
+                }
+            </div>
+        }
+    </div>
+</div>
+
+<!-- income & expenses typed by the doctor -->
+<div class="panel">
+    <div class="panel-heading">
+        <h2>Income &amp; expenses</h2>
+        <small class="muted">Only you can see this · fees from the assistant are added automatically</small>
+    </div>
+
+    <form class="row g-2 align-items-end mb-3" method="post" asp-action="AddMoney">
+        <input type="hidden" name="month" value="@Model.Month" />
+        <div class="col-md-2">
+            <label class="form-label small" for="kind">Kind</label>
+            <select class="form-select" id="kind" name="kind">
+                <option value="Expense">Expense</option>
+                <option value="Income">Income</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small" for="type">Type</label>
+            <select class="form-select" id="type" name="type">
+                @foreach (string t in MoneyEntry.ExpenseTypes)
+                {
+                    <option value="@t" data-kind="Expense">@t</option>
+                }
+                @foreach (string t in MoneyEntry.IncomeTypes)
+                {
+                    <option value="@t" data-kind="Income" hidden>@t</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small" for="amount">Amount (৳)</label>
+            <input class="form-control" id="amount" name="amount" inputmode="numeric" placeholder="500" required />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small" for="entryDate">Date</label>
+            <input class="form-control" type="date" id="entryDate" name="date" value="@entryDate" required />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small" for="note">Note</label>
+            <input class="form-control" id="note" name="note" placeholder="e.g. Extra pay" />
+        </div>
+        <div class="col-md-2">
+            <button type="submit" class="btn btn-teal w-100">Add entry</button>
+        </div>
+    </form>
+
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead><tr><th>Date</th><th>Kind</th><th>Type</th><th>Note</th><th class="text-end">Amount</th><th></th></tr></thead>
+            <tbody>
+                @foreach (MoneyEntry e in Model.Entries)
+                {
+                    <tr>
+                        <td>@Clock.LongDate(e.Date)</td>
+                        <td><span class="@(e.Kind == "Income" ? "pill-ok" : "pill-no")">@e.Kind</span></td>
+                        <td><span class="pill-soft">@e.Type</span></td>
+                        <td>@(e.Note == "" ? "—" : e.Note)</td>
+                        <td class="text-end"><b>@(e.Kind == "Income" ? "+" : "−")@Clock.Taka(e.Amount)</b></td>
+                        <td class="text-end">
+                            <form method="post" asp-action="DeleteMoney" onsubmit="return confirm('Delete this entry?')">
+                                <input type="hidden" name="id" value="@e.Id" />
+                                <input type="hidden" name="month" value="@Model.Month" />
+                                <button class="btn btn-sm btn-outline-danger" type="submit">Delete</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+                @if (Model.Entries.Count == 0)
+                {
+                    <tr><td colspan="6" class="muted text-center py-3">No entries in @Model.MonthTitle. Add a rent, salary or extra income above.</td></tr>
+                }
+                else
+                {
+                    <tr>
+                        <td colspan="4"><b>Total</b> <span class="muted small">(income @Clock.Taka(Model.ManualIncome) · expense @Clock.Taka(Model.Expense))</span></td>
+                        <td class="text-end"><b>@Clock.Taka(Model.ManualIncome - Model.Expense)</b></td>
+                        <td></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // show only the types that fit "Expense" or "Income"
+        var kindBox = document.getElementById('kind');
+        var typeBox = document.getElementById('type');
+        function filterTypes() {
+            var first = null;
+            typeBox.querySelectorAll('option').forEach(function (opt) {
+                var show = opt.dataset.kind === kindBox.value;
+                opt.hidden = !show;
+                if (show && first === null) first = opt;
+            });
+            typeBox.value = first.value;
+        }
+        kindBox.addEventListener('change', filterTypes);
+        filterTypes();
+    </script>
+}

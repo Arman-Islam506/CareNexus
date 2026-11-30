@@ -1,0 +1,81 @@
+@model List<FollowUpRow>
+@{
+    ViewData["Title"] = "Follow-ups";
+    ViewData["Subtitle"] = "Patients you asked to come back, by date";
+
+    string day = ViewBag.Date;
+    List<Option> dayButtons = ViewBag.DayButtons;
+
+    int booked = Model.Count(r => r.Booked);
+    int notBooked = Model.Count - booked;
+}
+
+<!-- pick a date (calendar) or one of the next 7 days -->
+<form class="datebar" method="get">
+    <input class="form-control" type="date" name="date" value="@day" />
+    <button class="btn btn-teal" type="submit">Show</button>
+    <span class="muted">or pick a day:</span>
+    <div class="day-chips">
+        @foreach (Option d in dayButtons)
+        {
+            DateTime date = Clock.ParseDate(d.Value);
+            <a class="day-chip @(d.Value == day ? "active" : "")" asp-action="FollowUps" asp-route-date="@d.Value">
+                <span class="cnt">@date.ToString("ddd", System.Globalization.CultureInfo.InvariantCulture)</span>
+                <b>@date.Day</b>
+                <span class="cnt">@d.Text due</span>
+            </a>
+        }
+    </div>
+</form>
+
+<div class="stats-grid">
+    <div class="stat-card has-icon"><span class="stat-icon tint-teal"><partial name="_Icon" model="@("users")" /></span><span>Due on @Clock.NiceDate(day)</span><strong>@Model.Count</strong><small>Follow-up patients</small></div>
+    <div class="stat-card has-icon"><span class="stat-icon tint-green"><partial name="_Icon" model="@("check")" /></span><span>Booked</span><strong>@booked</strong><small>Already took a serial</small></div>
+    <div class="stat-card has-icon"><span class="stat-icon tint-red"><partial name="_Icon" model="@("x")" /></span><span>Not booked</span><strong>@notBooked</strong><small>Your assistant can call them</small></div>
+</div>
+
+<div class="panel">
+    <div class="panel-heading">
+        <h2>Follow-ups due · @Clock.LongDate(day)</h2>
+        @if (Model.Count > 0)
+        {
+            <button class="btn btn-sm btn-outline-teal no-print" type="button" onclick="window.print()">Print list</button>
+        }
+    </div>
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead>
+                <tr><th>Patient</th><th>Last visit</th><th>Diagnosis</th><th>Note</th><th>Booked?</th><th>Took medicines</th><th></th></tr>
+            </thead>
+            <tbody>
+                @foreach (FollowUpRow row in Model)
+                {
+                    <tr>
+                        <td><b>@row.PatientName</b><small class="d-block muted">ID @row.PatientLoginId · @row.PatientPhone</small></td>
+                        <td>@Clock.LongDate(row.VisitDate)</td>
+                        <td>@row.Prescription.Diagnosis</td>
+                        <td>@(row.Prescription.FollowUp == "" ? "—" : row.Prescription.FollowUp)</td>
+                        <td>
+                            @if (row.Booked)
+                            {
+                                <span class="pill-ok">✓ @row.BookedText</span>
+                            }
+                            else
+                            {
+                                <span class="pill-no">✗ Not booked</span>
+                            }
+                        </td>
+                        <td>@(row.MedicinePercent == null ? "—" : row.MedicinePercent + "%")</td>
+                        <td class="text-end">
+                            <a class="btn btn-sm btn-outline-teal" asp-action="Prescription" asp-route-serialId="@row.Prescription.SerialId">View Rx</a>
+                        </td>
+                    </tr>
+                }
+                @if (Model.Count == 0)
+                {
+                    <tr><td colspan="7" class="muted text-center py-4">No follow-ups on this day.</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

@@ -1,0 +1,188 @@
+@model User
+@inject Db Db
+@{
+    ViewData["Title"] = "My Medicines";
+    ViewData["Subtitle"] = "Track every dose from your prescriptions";
+
+    List<Prescription> prescriptions = ViewBag.Prescriptions;
+    Prescription? chosen = ViewBag.Chosen;
+    List<MedicineCard> cards = ViewBag.Cards ?? new List<MedicineCard>();
+    DoseScore score = ViewBag.Score ?? new DoseScore();
+    List<DoseRow> todayDoses = ViewBag.TodayDoses;
+
+    string today = Clock.Today();
+    int? percent = score.Percent();
+    string firstName = Model != null ? Model.Name.Split(' ')[0] : "";
+
+    // the last day of the chosen prescription (null = continue)
+    string? courseEnd = null;
+    bool hasContinue = false;
+    foreach (MedicineCard c in cards)
+    {
+        if (c.EndDate == null) hasContinue = true;
+        else if (courseEnd == null || string.Compare(c.EndDate, courseEnd) > 0) courseEnd = c.EndDate;
+    }
+}
+
+@if (chosen == null)
+{
+    <div class="panel empty-state text-center">
+        <span class="stat-icon tint-teal"><partial name="_Icon" model="@("pill")" /></span>
+        <h2>No medicines yet</h2>
+        <p class="muted mb-0">When your doctor writes a prescription, your medicines and reminders show up here.</p>
+    </div>
+    return;
+}
+
+<div class="stats-grid">
+    <div class="stat-card has-icon">
+        <span class="stat-icon tint-green"><partial name="_Icon" model="@("check")" /></span>
+        <span>Doses taken</span>
+        <strong>@score.Taken / @score.Due</strong>
+        <small>This prescription, until now</small>
+    </div>
+    <div class="stat-card has-icon">
+        <span class="stat-icon tint-red"><partial name="_Icon" model="@("x")" /></span>
+        <span>Missed</span>
+        <strong>@score.Missed</strong>
+        <small>@(score.Missed > 0 ? "Last missed: " + score.LastMissed : "None missed")</small>
+    </div>
+    <div class="stat-card has-icon">
+        <span class="stat-icon tint-teal"><partial name="_Icon" model="@("pill")" /></span>
+        <span>Medicines</span>
+        <strong>@cards.Count</strong>
+        <small>In this prescription</small>
+    </div>
+    <div class="stat-card has-icon">
+        <span class="stat-icon tint-amber"><partial name="_Icon" model="@("clock")" /></span>
+        <span>Course ends</span>
+        @if (courseEnd == null)
+        {
+            <strong>Ongoing</strong>
+            <small>Keep taking until your doctor says</small>
+        }
+        else
+        {
+            int left = (Clock.ParseDate(courseEnd) - Clock.ParseDate(today)).Days;
+            <strong>@Clock.ParseDate(courseEnd).ToString("dd MMM", System.Globalization.CultureInfo.InvariantCulture)</strong>
+            <small>@(left > 0 ? left + " days left" : (left == 0 ? "Last day today" : "Finished"))@(hasContinue ? " · some continue" : "")</small>
+        }
+    </div>
+</div>
+
+<div class="content-grid">
+    <!-- left: one card per medicine, with a calendar -->
+    <div class="panel">
+        <div class="panel-heading">
+            <h2>Medicine record</h2>
+            <form method="get">
+                <select class="form-select" name="id" onchange="this.form.submit()">
+                    @foreach (Prescription p in prescriptions)
+                    {
+                        <option value="@p.Id" selected="@(p.Id == chosen.Id)">@Db.UserName(p.DoctorId) · @Clock.LongDate(p.DayText())</option>
+                    }
+                </select>
+            </form>
+        </div>
+
+        @foreach (MedicineCard card in cards)
+        {
+            int cardPercent = card.Due == 0 ? 0 : (int)Math.Round(card.Taken * 100.0 / card.Due);
+            <div class="med-card">
+                <div class="med-head">
+                    <div>
+                        <b>@card.Item.Name</b>
+                        <div class="muted small">@card.Item.DoseText() · @card.Item.When · @card.Item.DurationText()</div>
+                    </div>
+                    <div class="text-end">
+                        <b>@card.Taken / @card.Due</b>
+                        <div class="muted small">
+                            @if (card.TotalDays == null)
+                            {
+                                <text>day @card.DayNumber · ongoing</text>
+                            }
+                            else
+                            {
+                                <text>day @card.DayNumber of @card.TotalDays</text>
+                            }
+                        </div>
+                    </div>
+                </div>
+                <div class="prog mb-3"><div style="width:@(cardPercent)%"></div></div>
+
+                <div class="table-responsive">
+                    <table class="cal">
+                        <tr>
+                            <th></th>
+                            @foreach (string date in card.Dates)
+                            {
+                                <th class="@(date == today ? "today-col" : "")">@Clock.ParseDate(date).Day</th>
+                            }
+                        </tr>
+                        @foreach (string slot in card.Item.Slots())
+                        {
+                            <tr>
+                                <td class="first">@slot</td>
+                                @for (int i = 0; i < card.Dates.Count; i++)
+                                {
+                                    string state = card.Cells[slot][i];
+                                    string mark = "";
+                                    if (state == "y") mark = "✓";
+                                    if (state == "n") mark = "✗";
+                                    if (state == "p") mark = "…";
+                                    <td class="@state @(card.Dates[i] == today ? "t" : "")" title="@Clock.LongDate(card.Dates[i]) · @slot">@mark</td>
+                                }
+                            </tr>
+                        }
+                    </table>
+                </div>
+            </div>
+        }
+
+        <div class="legend">
+            <span><i class="lg-y"></i>Taken</span>
+            <span><i class="lg-n"></i>Missed</span>
+            <span><i class="lg-p"></i>… Due today</span>
+            <span><i class="lg-u"></i>Upcoming</span>
+            <span><i class="lg-t"></i>Today</span>
+        </div>
+    </div>
+
+    <!-- right: score + today's buttons -->
+    <div class="stack">
+        <div class="panel">
+            <h2>Your score</h2>
+            @if (percent == null)
+            {
+                <p class="muted mb-0">Your score starts after the first day. Mark each dose when you take it.</p>
+            }
+            else
+            {
+                string color = percent >= 80 ? "var(--teal)" : (percent >= 50 ? "#f59e0b" : "var(--danger)");
+                string message = percent >= 80 ? "Great job, " + firstName + "!" : (percent >= 50 ? "Good, but try not to miss doses." : "You are missing many doses.");
+                <div class="score">
+                    <div class="ring" style="background:conic-gradient(@color 0 @(percent)%, #fee2e2 @(percent)% 100%)"><div>@percent%</div></div>
+                    <div>
+                        <b>@message</b>
+                        <div class="muted">You took @score.Taken of @score.Due doses. Your doctor sees this score at your next visit.</div>
+                    </div>
+                </div>
+            }
+        </div>
+
+        @if (todayDoses.Count > 0)
+        {
+            ViewData["Back"] = "MyMedicines";
+            <partial name="_TodayMedicines" model="todayDoses" />
+        }
+
+        <div class="panel">
+            <h2>Good to know</h2>
+            <ul class="muted small mb-0 ps-3">
+                <li>Ticked by mistake? Press <b>Undo</b> (only on the same day).</li>
+                <li>A new prescription from the same doctor replaces the old one.</li>
+                <li>This is a reminder only. Always follow your doctor's advice.</li>
+            </ul>
+        </div>
+    </div>
+</div>

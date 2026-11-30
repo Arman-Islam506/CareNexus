@@ -11,6 +11,18 @@ IUB CSE internship / final year project.
 - Cookie login with roles, BCrypt password hashing
 - Gmail SMTP email sender (MailKit), ready for later use
 
+## What's new in v21 — medicines, follow-ups and insights
+- **Prescription with medicine rows:** the doctor types the name and the dose (Morning / Noon / Night: 1 = take, 0 = skip, ½ and 2 work), how long (days / weeks / months / continue) and before/after meal. "+ Add medicine" adds a row. Names used before are suggested. The print is built from the rows automatically.
+- **Food / diet advice** and a **follow-up date** (+7 / +14 / +1 month buttons) on every prescription
+- **Patient reminders on the dashboard:** today's medicines with **Mark taken** / **Undo**, the next follow-up (with "Book serial"), and the doctor's food advice
+- **My Medicines (patient):** a calendar per medicine (taken / missed / due today), doses taken, missed, course end and a score (%). A new prescription from the same doctor replaces the old one. No AI is used: the reminders come straight from the medicine rows.
+- **Follow-ups (doctor):** pick a day and see every patient due, whether they booked a serial, and how well they took their medicines
+- **My Insights (doctor):** patients seen (vs last month), average time per patient (from the timer), income, net income, patients-per-day chart, income vs expense with expense ratio, time with patients, by chamber, on-time %, no-show %, busiest day
+- **Income & expenses (doctor):** add extra income or expenses (assistant payment, rent, travel ...) by hand; fees from the assistant are added automatically
+- **Patient History:** search by date (From / To)
+- New database collections: `DoseLogs` (doses marked taken) and `MoneyEntries` (doctor's income/expense). They are created by themselves.
+- Old prescriptions (text only) still show and print as before; they just have no reminders.
+
 ## What's new in v7 — professional UI
 - New public **home page** (`/`): hero, departments, how it works, doctors, report checker, call to action
 - Dark sidebar with icons; phone menu (☰) that slides in

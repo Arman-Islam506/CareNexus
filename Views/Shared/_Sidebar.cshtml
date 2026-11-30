@@ -37,6 +37,7 @@
             <a class="side-link @Active("Patient", "TakeSerial")" asp-controller="Patient" asp-action="TakeSerial"><partial name="_Icon" model="@("calendar-plus")" />Take Serial</a>
             <a class="side-link @Active("Patient", "MySerial")" asp-controller="Patient" asp-action="MySerial"><partial name="_Icon" model="@("clock")" />My Serial</a>
             <a class="side-link @Active("Patient", "Prescriptions")@Active("Patient", "PrescriptionView")" asp-controller="Patient" asp-action="Prescriptions"><partial name="_Icon" model="@("file")" />Prescriptions</a>
+            <a class="side-link @Active("Patient", "MyMedicines")" asp-controller="Patient" asp-action="MyMedicines"><partial name="_Icon" model="@("pill")" />My Medicines</a>
             <a class="side-link @Active("Patient", "ReportChecker")" asp-controller="Patient" asp-action="ReportChecker"><partial name="_Icon" model="@("flask")" />Report Checker</a>
             <a class="side-link @Active("Patient", "MyReports")@Active("Patient", "ReportView")" asp-controller="Patient" asp-action="MyReports"><partial name="_Icon" model="@("folder")" />My Reports</a>
         }
@@ -44,7 +45,9 @@
         {
             <a class="side-link @Active("Doctor", "Index")@Active("Doctor", "Prescription")@Active("Doctor", "PatientReport")" asp-controller="Doctor" asp-action="Index"><partial name="_Icon" model="@("users")" />Today's Patients</a>
             <a class="side-link @Active("Doctor", "PatientHistory")" asp-controller="Doctor" asp-action="PatientHistory"><partial name="_Icon" model="@("search")" />Patient History</a>
+            <a class="side-link @Active("Doctor", "FollowUps")" asp-controller="Doctor" asp-action="FollowUps"><partial name="_Icon" model="@("bell")" />Follow-ups</a>
             <a class="side-link @Active("Doctor", "Schedule")" asp-controller="Doctor" asp-action="Schedule"><partial name="_Icon" model="@("calendar")" />Chamber Schedule</a>
+            <a class="side-link @Active("Doctor", "Insights")" asp-controller="Doctor" asp-action="Insights"><partial name="_Icon" model="@("chart")" />My Insights</a>
         }
         else if (role == Roles.Assistant)
         {
