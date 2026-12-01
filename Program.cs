@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.DataProtection;
 using CareNexus.Services;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using MongoDB.Driver;
@@ -39,6 +40,13 @@ builder.Services.AddSingleton<EmailService>();
 builder.Services.AddSingleton<MedicineTracker>();   // NEW v21: medicine reminders + tracker
 builder.Services.AddSingleton<InsightsService>();   // NEW v21: doctor "My Insights" numbers
 builder.Services.AddHttpClient<GeminiService>();   // AI report checker
+
+// Keep the secret keys (login cookie + form tokens) in a folder,
+// so they survive a server restart. Without this the first login
+// after a restart fails with "HTTP ERROR 400".
+builder.Services.AddDataProtection()
+    .PersistKeysToFileSystem(new DirectoryInfo(Path.Combine(builder.Environment.ContentRootPath, "App_Data", "keys")))
+    .SetApplicationName("CareNexus");
 
 // Login with cookies
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)

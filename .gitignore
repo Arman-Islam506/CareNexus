@@ -363,3 +363,5 @@ MigrationBackup/
 FodyWeavers.xsd
 # uploaded profile photos (not for GitHub)
 wwwroot/uploads/
+
+App_Data/
