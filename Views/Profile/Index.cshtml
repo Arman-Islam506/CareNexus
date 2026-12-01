@@ -29,6 +29,10 @@
     <div class="detail-grid">
         <div><small>Email</small><b>@Model.Email</b></div>
         <div><small>Phone</small><b>@(Model.Phone == "" ? "—" : Model.Phone)</b></div>
+        @if (Model.Role == Roles.Doctor)
+        {
+            <div><small>Phone shown to patients</small><b>@(Model.ShowPhone ? "Yes" : "No")</b></div>
+        }
         <div><small>Age</small><b>@(Model.Age == null ? "—" : Model.Age.ToString())</b></div>
         <div><small>Gender</small><b>@(Model.Gender == "" ? "—" : Model.Gender)</b></div>
         <div><small>Blood group</small><b>@(Model.BloodGroup == "" ? "—" : Model.BloodGroup)</b></div>

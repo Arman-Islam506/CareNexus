@@ -227,6 +227,23 @@ public class PatientController : Controller
         return View(doctors);
     }
 
+    // ===================== DOCTOR DETAILS (NEW v23) =====================
+
+    // /Patient/DoctorDetails/(doctor id)
+    public IActionResult DoctorDetails(string id)
+    {
+        User? doctor = _db.GetUser(id);
+        if (doctor == null || doctor.Role != Roles.Doctor)
+        {
+            TempData["Error"] = "Doctor not found.";
+            return RedirectToAction("Doctors");
+        }
+
+        ViewBag.Assistant = _db.AssistantOf(doctor.Id);
+        ViewBag.Chambers = _db.ChambersOf(doctor.Id!);
+        return View(doctor);
+    }
+
     // ===================== TAKE SERIAL =====================
     // Step by step: department -> doctor -> date (calendar) -> chamber -> free slot -> problem
 

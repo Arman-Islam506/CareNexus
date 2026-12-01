@@ -1,4 +1,5 @@
 @model Serial?
+@inject Db Db
 @{
     ViewData["Title"] = "My Serial";
     ViewData["Subtitle"] = "Live status — this page refreshes every 20 seconds";
@@ -58,6 +59,16 @@
             <div><small>Now in room</small><b>@(nowServing == null ? "—" : "#" + nowServing)</b></div>
             <div><small>People ahead</small><b>@(row == null || row.Estimated == null ? "—" : row.PeopleAhead.ToString())</b></div>
         </div>
+
+        <!-- NEW v23: who to call if you are late -->
+        @{ User? assistant = Db.AssistantOf(s.DoctorId); }
+        @if (assistant != null && assistant.Phone != "")
+        {
+            <div class="contact-line mt-3">
+                <span>Running late or can't come?</span>
+                <a class="btn btn-sm btn-outline-teal" href="@PhoneLink.Tel(assistant.Phone)">📞 Call @assistant.Phone</a>
+            </div>
+        }
 
         <p class="muted small mt-4 mb-0">
             Times start from fixed @QueueService.SlotMinutes-minute slots and move with the real consultation timer.

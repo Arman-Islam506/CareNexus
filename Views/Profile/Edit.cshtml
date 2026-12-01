@@ -41,7 +41,19 @@
         </div>
         <div class="col-md-6">
             <label class="form-label" for="phone">Phone</label>
-            <input class="form-control" id="phone" name="phone" value="@Model.Phone" />
+            <input class="form-control" id="phone" name="phone" value="@Model.Phone" placeholder="01XXXXXXXXX" />
+            @if (Model.Role == Roles.Doctor)
+            {
+                <div class="form-check form-switch mt-2">
+                    <input class="form-check-input" type="checkbox" role="switch" name="showPhone" id="showPhone" value="true" checked="@Model.ShowPhone" />
+                    <label class="form-check-label" for="showPhone">Show my phone number to patients</label>
+                </div>
+                <small class="muted">If off, patients only see your assistant's number.</small>
+            }
+            else if (Model.Role == Roles.Assistant)
+            {
+                <small class="muted">Patients see this number to call you about serials.</small>
+            }
         </div>
         <div class="col-md-4">
             <label class="form-label" for="age">Age</label>

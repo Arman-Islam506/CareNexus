@@ -61,8 +61,26 @@
                 }
             </div>
 
-            <a class="btn btn-outline-teal w-100 mt-3" asp-action="TakeSerial"
-               asp-route-departmentId="@d.DepartmentId" asp-route-doctorId="@d.Id">Take serial</a>
+            <!-- NEW v23: who to call for serials -->
+            @{ User? assistant = Db.AssistantOf(d.Id); }
+            <div class="contact-line">
+                @if (assistant != null && assistant.Phone != "")
+                {
+                    <span>📞 Serial:</span>
+                    <a href="@PhoneLink.Tel(assistant.Phone)"><b>@assistant.Phone</b></a>
+                    <small class="muted">@assistant.Name (assistant)</small>
+                }
+                else
+                {
+                    <span class="muted">📞 Serial number not added yet</span>
+                }
+            </div>
+
+            <div class="d-flex gap-2 mt-3">
+                <a class="btn btn-outline-teal flex-fill" asp-action="DoctorDetails" asp-route-id="@d.Id">View details</a>
+                <a class="btn btn-teal flex-fill" asp-action="TakeSerial"
+                   asp-route-departmentId="@d.DepartmentId" asp-route-doctorId="@d.Id">Take serial</a>
+            </div>
         </div>
     }
 </div>

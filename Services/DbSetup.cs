@@ -50,7 +50,14 @@ public static class DbSetup
             AddSampleVisits(db);
         }
 
-        // 8) admin account from User Secrets (optional)
+        // 8) NEW v23: demo pictures for accounts that have no photo yet
+        //    (turn off with  "DemoPhotos": false  in appsettings.json)
+        if (!string.Equals(config["DemoPhotos"], "false", StringComparison.OrdinalIgnoreCase))
+        {
+            GiveDemoPhotos(db);
+        }
+
+        // 9) admin account from User Secrets (optional)
         string? adminEmail = config["Admin:Email"];
         string? adminPassword = config["Admin:Password"];
         if (!string.IsNullOrEmpty(adminEmail) && !string.IsNullOrEmpty(adminPassword))
@@ -229,5 +236,78 @@ public static class DbSetup
         assistant.PasswordHash = BCrypt.Net.BCrypt.HashPassword("1234", 12);
         assistant.DoctorId = doctor.Id!;
         db.Users.InsertOne(assistant);
+    }
+
+    // ===================== DEMO PICTURES (NEW v23) =====================
+    // Drawn pictures in wwwroot/img/demo. Only accounts WITHOUT a photo get one,
+    // so a real uploaded photo is never replaced.
+
+    // first names we know are female (used when Gender is empty)
+    private static readonly string[] FemaleNames = {
+        "nusrat", "farhana", "sadia", "fatema", "fatima", "ayesha", "aisha", "nadia", "tasnim", "sumaiya",
+        "rumana", "shirin", "nasrin", "jannat", "mim", "rifah", "sanjida", "tania", "taslima", "sharmin",
+        "afroza", "rokeya", "salma", "shamima", "lamia", "maliha", "sabrina", "farzana", "nusaiba", "tahmina"
+    };
+
+    private static bool LooksFemale(User user)
+    {
+        if (user.Gender == "Female") return true;
+        if (user.Gender == "Male") return false;
+
+        string name = user.Name.ToLower().Replace("dr.", "").Trim();
+        string firstName = name.Split(' ')[0];
+        return FemaleNames.Contains(firstName);
+    }
+
+    // picks one picture from a list, always the same one for the same login ID
+    private static string Pick(string[] pictures, string loginId)
+    {
+        int number;
+        int.TryParse(loginId, out number);
+        return pictures[number % pictures.Length];
+    }
+
+    private static void GiveDemoPhotos(Db db)
+    {
+        // the 5 starting doctors get their own picture
+        Dictionary<string, string> byName = new Dictionary<string, string>();
+        byName["Dr. Rahman Khan"] = "doctor-m1";
+        byName["Dr. Nusrat Jahan"] = "doctor-f1";
+        byName["Dr. Tanvir Ahmed"] = "doctor-m2";
+        byName["Dr. Kamrul Hasan"] = "doctor-m3";
+        byName["Dr. Farhana Islam"] = "doctor-f2";
+
+        string[] doctorMen = { "doctor-m1", "doctor-m2", "doctor-m3" };
+        string[] doctorWomen = { "doctor-f1", "doctor-f2" };
+        string[] assistantMen = { "assistant-m1", "assistant-m2" };
+        string[] assistantWomen = { "assistant-f1" };
+        string[] patientMen = { "patient-m1", "patient-m2", "patient-m3" };
+        string[] patientWomen = { "patient-f1", "patient-f2", "patient-f3" };
+
+        List<User> noPhoto = db.Users.Find(u => u.PhotoUrl == "" || u.PhotoUrl == null).ToList();
+        foreach (User user in noPhoto)
+        {
+            bool female = LooksFemale(user);
+            string picture = "";
+
+            if (user.Role == Roles.Doctor)
+            {
+                if (byName.ContainsKey(user.Name)) picture = byName[user.Name];
+                else picture = Pick(female ? doctorWomen : doctorMen, user.LoginId);
+            }
+            else if (user.Role == Roles.Assistant)
+            {
+                picture = Pick(female ? assistantWomen : assistantMen, user.LoginId);
+            }
+            else if (user.Role == Roles.Patient)
+            {
+                picture = Pick(female ? patientWomen : patientMen, user.LoginId);
+            }
+
+            if (picture == "") continue;   // admins keep their letter
+
+            string url = "/img/demo/" + picture + ".png";
+            db.Users.UpdateOne(u => u.Id == user.Id, Builders<User>.Update.Set(u => u.PhotoUrl, url));
+        }
     }
 }

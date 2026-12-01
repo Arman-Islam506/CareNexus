@@ -51,6 +51,7 @@ public class User
     public string Degree { get; set; } = "";
     public int ExperienceYears { get; set; }
     public int Fee { get; set; }                     // consultation fee in Taka
+    public bool ShowPhone { get; set; }              // NEW v23: doctor allows patients to see his phone (off by default)
 
     // assistant details: the doctor he/she works for
     public string DoctorId { get; set; } = "";

@@ -1,0 +1,117 @@
+@model User
+@inject Db Db
+@{
+    ViewData["Title"] = Model.Name;
+    ViewData["Subtitle"] = Db.DepartmentName(Model.DepartmentId) + " · " + HospitalInfo.Name;
+
+    User? assistant = ViewBag.Assistant;
+    List<Chamber> chambers = ViewBag.Chambers;
+}
+
+<div class="toolbar">
+    <a class="btn btn-outline-teal" asp-action="Doctors">← All doctors</a>
+</div>
+
+<div class="content-grid">
+    <!-- left: about the doctor + chambers -->
+    <div class="stack">
+        <div class="panel">
+            <div class="profile-row">
+                @if (Model.PhotoUrl != "")
+                {
+                    <img class="avatar avatar-xl avatar-photo" src="@Model.PhotoUrl" alt="@Model.Name" />
+                }
+                else
+                {
+                    <span class="avatar avatar-xl">@Model.FirstLetter()</span>
+                }
+                <div>
+                    <h3>@Model.Name</h3>
+                    <span class="muted">@Model.Degree</span>
+                </div>
+            </div>
+            <div class="detail-grid">
+                <div><small>Department</small><b>@Db.DepartmentName(Model.DepartmentId)</b></div>
+                <div><small>Experience</small><b>@Model.ExperienceYears years</b></div>
+                <div><small>Fee</small><b>@Clock.Taka(Model.Fee)</b></div>
+            </div>
+        </div>
+
+        <div class="panel">
+            <h2>Chambers</h2>
+            <div class="chamber-list">
+                @foreach (Chamber c in chambers)
+                {
+                    <div>
+                        <b>@(c.Room == "" ? "Chamber" : c.Room)</b>
+                        <small>@c.DaysText() · @c.TimeText()</small>
+                    </div>
+                }
+                @if (chambers.Count == 0)
+                {
+                    <p class="muted mb-0">No chamber added yet.</p>
+                }
+            </div>
+            <a class="btn btn-teal mt-3" asp-action="TakeSerial"
+               asp-route-departmentId="@Model.DepartmentId" asp-route-doctorId="@Model.Id">Take serial</a>
+        </div>
+    </div>
+
+    <!-- right: who to call -->
+    <div class="panel">
+        <h2>Contact</h2>
+
+        <!-- 1) assistant: serials, delays, chamber questions -->
+        <div class="contact-card">
+            <span class="stat-icon tint-teal"><partial name="_Icon" model="@("calendar-plus")" /></span>
+            <div>
+                <small class="muted d-block">Serial &amp; chamber (assistant)</small>
+                @if (assistant != null && assistant.Phone != "")
+                {
+                    <a class="contact-number" href="@PhoneLink.Tel(assistant.Phone)">@assistant.Phone</a>
+                    <small class="d-block muted">@assistant.Name</small>
+                }
+                else
+                {
+                    <b class="muted">Not added yet</b>
+                }
+            </div>
+        </div>
+
+        <!-- 2) doctor: only if the doctor allows it -->
+        <div class="contact-card">
+            <span class="stat-icon tint-sky"><partial name="_Icon" model="@("doctor")" /></span>
+            <div>
+                <small class="muted d-block">Doctor</small>
+                @if (Model.ShowPhone && Model.Phone != "")
+                {
+                    <a class="contact-number" href="@PhoneLink.Tel(Model.Phone)">@Model.Phone</a>
+                }
+                else
+                {
+                    <b>Please contact the assistant</b>
+                    <small class="d-block muted">The doctor's number is private.</small>
+                }
+            </div>
+        </div>
+
+        <!-- 3) hospital -->
+        <div class="contact-card">
+            <span class="stat-icon tint-amber"><partial name="_Icon" model="@("building")" /></span>
+            <div>
+                <small class="muted d-block">@HospitalInfo.Name</small>
+                @if (HospitalInfo.Phone != "")
+                {
+                    <a class="contact-number" href="@PhoneLink.Tel(HospitalInfo.Phone)">@HospitalInfo.Phone</a>
+                }
+                else
+                {
+                    <b class="muted">Not added yet</b>
+                }
+                <small class="d-block muted">@HospitalInfo.Address</small>
+            </div>
+        </div>
+
+        <p class="muted small mt-3 mb-0">On a phone, tap a number to call.</p>
+    </div>
+</div>

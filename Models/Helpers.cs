@@ -51,3 +51,18 @@ public class FollowUpRow
     public string BookedText { get; set; } = "";     // "Serial #4 · Thu, 3 Dec · 5:30 PM"
     public int? MedicinePercent { get; set; }        // took 92% of the medicines (null = not tracked)
 }
+
+// Phone helper: makes a "tap to call" link for phones
+public static class PhoneLink
+{
+    // "01712-345 678" -> "tel:01712345678"
+    public static string Tel(string phone)
+    {
+        string digits = "";
+        foreach (char c in phone)
+        {
+            if (char.IsDigit(c) || c == '+') digits = digits + c;
+        }
+        return "tel:" + digits;
+    }
+}

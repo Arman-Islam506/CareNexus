@@ -45,7 +45,7 @@ public class ProfileController : Controller
     [ValidateAntiForgeryToken]
     [RequestSizeLimit(5 * 1024 * 1024)]   // max 5 MB for the whole form
     public IActionResult Edit(string name, string? phone, int? age, string? gender, string? bloodGroup, string? city, string? address,
-                              IFormFile? photo, bool removePhoto)
+                              IFormFile? photo, bool removePhoto, bool showPhone)
     {
         User? me = Me();
         if (me == null) return RedirectToAction("Login", "Account");
@@ -64,6 +64,12 @@ public class ProfileController : Controller
         me.BloodGroup = bloodGroup ?? "";
         me.City = (city ?? "").Trim();
         me.Address = (address ?? "").Trim();
+
+        // NEW v23: only a doctor has the "show my phone to patients" switch
+        if (me.Role == Roles.Doctor)
+        {
+            me.ShowPhone = showPhone;
+        }
 
         // remove the old photo if the box was ticked
         if (removePhoto)

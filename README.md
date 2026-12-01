@@ -11,6 +11,13 @@ IUB CSE internship / final year project.
 - Cookie login with roles, BCrypt password hashing
 - Gmail SMTP email sender (MailKit), ready for later use
 
+## What's new in v23 — contact numbers + demo pictures
+- **Doctors list:** each card shows the assistant's number for serials (tap to call on a phone) and a **View details** button
+- **Doctor details page:** profile, chambers, and a Contact box (assistant, doctor, hospital). The doctor's own number shows **only if the doctor turns on** "Show my phone number to patients" in My Profile → Edit (off by default)
+- **My Serial:** "Running late or can't come? Call …" button; **follow-up card:** Call button; **prescription print:** serial number in the header
+- **Demo pictures:** drawn pictures in `wwwroot/img/demo` are given to doctors, assistants and patients who have no photo yet (a real uploaded photo is never replaced). Turn off with `"DemoPhotos": false` in `appsettings.json`.
+- v22: time-based greeting on the patient dashboard and spacing fix
+
 ## What's new in v21 — medicines, follow-ups and insights
 - **Prescription with medicine rows:** the doctor types the name and the dose (Morning / Noon / Night: 1 = take, 0 = skip, ½ and 2 work), how long (days / weeks / months / continue) and before/after meal. "+ Add medicine" adds a row. Names used before are suggested. The print is built from the rows automatically.
 - **Food / diet advice** and a **follow-up date** (+7 / +14 / +1 month buttons) on every prescription

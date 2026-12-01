@@ -6,6 +6,7 @@
     User? patient = Db.GetUser(Model.PatientId);
     Serial? serial = Db.GetSerial(Model.SerialId);
     Chamber? chamber = serial != null ? Db.GetChamber(serial.ChamberId) : null;
+    User? assistant = Db.AssistantOf(Model.DoctorId);   // NEW v23: number for serials
 }
 
 <div class="rx-paper">
@@ -19,6 +20,10 @@
             <b>@HospitalInfo.Name</b>
             <div class="muted">@HospitalInfo.Address</div>
             <div class="muted">@chamber?.Room</div>
+            @if (assistant != null && assistant.Phone != "")
+            {
+                <div class="muted">Serial: @assistant.Phone</div>
+            }
             <div class="muted">@Clock.LongDateTime(Model.CreatedAt)</div>
         </div>
     </header>
