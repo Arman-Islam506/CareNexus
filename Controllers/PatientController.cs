@@ -17,11 +17,13 @@ public class PatientController : Controller
     private readonly GeminiService _gemini;
     private readonly IWebHostEnvironment _env;
     private readonly MedicineTracker _tracker;
+    private readonly VisitHistoryService _history;
 
     public PatientController(Db db, QueueService queue, BookingService booking, GeminiService gemini, IWebHostEnvironment env,
-                             MedicineTracker tracker)
+                             MedicineTracker tracker, VisitHistoryService history)
     {
         _tracker = tracker;
+        _history = history;
         _db = db;
         _queue = queue;
         _booking = booking;
@@ -242,6 +244,49 @@ public class PatientController : Controller
         ViewBag.Assistant = _db.AssistantOf(doctor.Id);
         ViewBag.Chambers = _db.ChambersOf(doctor.Id!);
         return View(doctor);
+    }
+
+    // ===================== MY DOCTORS (visit history + follow-ups) =====================
+
+    // /Patient/MyDoctors : one card per doctor I have visited
+    public IActionResult MyDoctors()
+    {
+        List<MyDoctorSummary> doctors = _history.MyDoctors(MyId());
+
+        // numbers for the 4 boxes at the top
+        int totalVisits = 0;
+        int upcoming = 0;
+        int lateOrMissed = 0;
+        foreach (MyDoctorSummary d in doctors)
+        {
+            totalVisits = totalVisits + d.Visits.Count;
+            if (d.NextFollowUp != null) upcoming = upcoming + 1;
+            lateOrMissed = lateOrMissed + d.FollowUpsLateOrMissed;
+        }
+        ViewBag.TotalVisits = totalVisits;
+        ViewBag.Upcoming = upcoming;
+        ViewBag.LateOrMissed = lateOrMissed;
+
+        return View(doctors);
+    }
+
+    // /Patient/MyDoctorHistory/<doctorId> : every visit with one doctor
+    public IActionResult MyDoctorHistory(string id)
+    {
+        MyDoctorSummary? summary = null;
+        if (Db.IsValidId(id))
+        {
+            summary = _history.ForDoctor(MyId(), id);
+        }
+
+        // only doctors I have really visited
+        if (summary == null || summary.Visits.Count == 0)
+        {
+            TempData["Error"] = "No visits found with this doctor.";
+            return RedirectToAction("MyDoctors");
+        }
+
+        return View(summary);
     }
 
     // ===================== TAKE SERIAL =====================

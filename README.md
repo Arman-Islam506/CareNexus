@@ -25,6 +25,7 @@ There are four roles. Everyone logs in with an ID or email and a 4-digit passwor
 - My Serial: live serial number, people ahead, who is in the room now, and an "arrive by" time
 - Cancel a serial that has not started
 - Prescriptions: view and print
+- My Doctors: every doctor you visited, visit count, follow-ups kept / late / missed, and the full visit history with each doctor
 - My Medicines: mark each dose as taken, see a calendar of taken and missed doses and a score
 - Report Checker: upload a lab report (PDF or photo) or type the values, and get High / Low / Normal flags with a short explanation
 - My Reports: saved report checks to view, print or delete

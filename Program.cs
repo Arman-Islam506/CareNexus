@@ -39,6 +39,7 @@ builder.Services.AddSingleton<BookingService>();
 builder.Services.AddSingleton<EmailService>();
 builder.Services.AddSingleton<MedicineTracker>();   // medicine reminders + tracker
 builder.Services.AddSingleton<InsightsService>();   // doctor "My Insights" numbers
+builder.Services.AddSingleton<VisitHistoryService>();   // patient "My Doctors" + follow-ups
 builder.Services.AddHttpClient<GeminiService>();   // AI report checker
 
 // Keep the secret keys (login cookie + form tokens) in a folder,

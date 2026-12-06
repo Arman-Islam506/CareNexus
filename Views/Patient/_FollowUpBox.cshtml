@@ -1,0 +1,59 @@
+@model MyDoctorSummary
+@* "Next follow-up" box with the right button. Used on My Doctors and on the visit history page. *@
+@{
+    Prescription? next = Model.NextFollowUp;
+    Serial? booked = Model.BookedForFollowUp;
+
+    // Take Serial can only pick a date up to 7 days ahead,
+    // so we only fill in the follow-up date when it fits in that window
+    string? bookDate = null;
+    if (next != null)
+    {
+        string lastDay = Clock.DateText(Clock.Now().Date.AddDays(BookingService.DaysAhead - 1));
+        bool inWindow = string.Compare(next.FollowUpDate, Clock.Today()) >= 0 && string.Compare(next.FollowUpDate, lastDay) <= 0;
+        if (inWindow) bookDate = next.FollowUpDate;
+    }
+}
+
+@if (next != null)
+{
+    <div class="mydoc-next">
+        <div>
+            <small>Next follow-up</small>
+            <b>@Clock.LongDate(next.FollowUpDate) (@VisitHistoryService.DaysFromToday(next.FollowUpDate))</b>
+            @if (booked != null)
+            {
+                <span class="status status-upcoming ms-1">Serial booked</span>
+            }
+            else
+            {
+                <span class="status status-upcoming ms-1">Not booked</span>
+            }
+            @if (next.FollowUp != "")
+            {
+                <small class="mt-1">Note: @next.FollowUp</small>
+            }
+        </div>
+
+        @if (booked != null)
+        {
+            <a class="btn btn-sm btn-outline-teal" asp-action="MySerial" asp-route-id="@booked.Id">My Serial</a>
+        }
+        else
+        {
+            <a class="btn btn-sm btn-teal" asp-action="TakeSerial"
+               asp-route-departmentId="@Model.Doctor.DepartmentId" asp-route-doctorId="@Model.Doctor.Id" asp-route-date="@bookDate">Book follow-up</a>
+        }
+    </div>
+}
+else
+{
+    <div class="mydoc-next none">
+        <div>
+            <small>Next follow-up</small>
+            <b class="muted">None given</b>
+        </div>
+        <a class="btn btn-sm btn-outline-teal" asp-action="TakeSerial"
+           asp-route-departmentId="@Model.Doctor.DepartmentId" asp-route-doctorId="@Model.Doctor.Id">Take serial</a>
+    </div>
+}

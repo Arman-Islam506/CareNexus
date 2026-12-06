@@ -1078,3 +1078,23 @@ a:hover { color: var(--teal-deep); }
 .check-col { width: 40px; }
 .check-col .form-check-input { margin: 0; cursor: pointer; }
 .bulk-bar { display: flex; align-items: center; justify-content: flex-end; gap: 12px; margin-bottom: 12px; }
+
+/* patient "My Doctors" + visit history */
+.mydoc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 18px; }
+.mydoc-card { display: flex; flex-direction: column; gap: 16px; }
+.mydoc-head { display: flex; align-items: center; gap: 14px; }
+.mydoc-head h3 { margin: 0 0 2px; font-size: 17px; font-weight: 700; }
+.mydoc-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.mydoc-stats div { padding: 10px 12px; border-radius: 12px; background: var(--soft); }
+.mydoc-stats b { display: block; font-size: 20px; color: var(--ink); }
+.mydoc-stats small { color: var(--muted); font-size: 12px; }
+.mydoc-next { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; border: 1px dashed var(--teal); border-radius: 12px; background: var(--teal-light); }
+.mydoc-next small { display: block; color: var(--muted); font-size: 12px; }
+.mydoc-next.none { border-color: var(--line); background: #fff; }
+.fu-line { color: var(--muted); font-size: 13px; }
+.fu-line b { color: var(--ink); }
+.doc-summary { display: flex; align-items: center; flex-wrap: wrap; gap: 18px; }
+.doc-summary .mydoc-stats { flex: 1; min-width: 300px; grid-template-columns: repeat(4, 1fr); }
+.status-upcoming { background: #e0f2fe; color: #0369a1; }
+.status-done { background: #dcfce7; color: var(--success); }
+.status-missed { background: #fee2e2; color: var(--danger); }

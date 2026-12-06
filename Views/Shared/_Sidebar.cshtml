@@ -34,6 +34,7 @@
         {
             <a class="side-link @Active("Patient", "Index")" asp-controller="Patient" asp-action="Index"><partial name="_Icon" model="@("grid")" />Dashboard</a>
             <a class="side-link @Active("Patient", "Doctors")" asp-controller="Patient" asp-action="Doctors"><partial name="_Icon" model="@("doctor")" />Doctors</a>
+            <a class="side-link @Active("Patient", "MyDoctors")@Active("Patient", "MyDoctorHistory")" asp-controller="Patient" asp-action="MyDoctors"><partial name="_Icon" model="@("users")" />My Doctors</a>
             <a class="side-link @Active("Patient", "TakeSerial")" asp-controller="Patient" asp-action="TakeSerial"><partial name="_Icon" model="@("calendar-plus")" />Take Serial</a>
             <a class="side-link @Active("Patient", "MySerial")" asp-controller="Patient" asp-action="MySerial"><partial name="_Icon" model="@("clock")" />My Serial</a>
             <a class="side-link @Active("Patient", "Prescriptions")@Active("Patient", "PrescriptionView")" asp-controller="Patient" asp-action="Prescriptions"><partial name="_Icon" model="@("file")" />Prescriptions</a>

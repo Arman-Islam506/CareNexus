@@ -1,0 +1,84 @@
+@model List<MyDoctorSummary>
+@inject Db Db
+@{
+    ViewData["Title"] = "My Doctors";
+    ViewData["Subtitle"] = "Doctors you have visited and your follow-ups";
+}
+
+<!-- 4 boxes -->
+<div class="stats-grid">
+    <div class="stat-card has-icon">
+        <span class="stat-icon tint-teal"><partial name="_Icon" model="@("doctor")" /></span>
+        <span>Doctors visited</span>
+        <strong>@Model.Count</strong>
+        <small>All time</small>
+    </div>
+    <div class="stat-card has-icon">
+        <span class="stat-icon tint-indigo"><partial name="_Icon" model="@("check")" /></span>
+        <span>Total visits</span>
+        <strong>@ViewBag.TotalVisits</strong>
+        <small>Finished visits</small>
+    </div>
+    <div class="stat-card has-icon">
+        <span class="stat-icon tint-amber"><partial name="_Icon" model="@("bell")" /></span>
+        <span>Upcoming follow-ups</span>
+        <strong>@ViewBag.Upcoming</strong>
+        <small>Dates still ahead</small>
+    </div>
+    <div class="stat-card has-icon">
+        <span class="stat-icon tint-rose"><partial name="_Icon" model="@("clock")" /></span>
+        <span>Late or missed</span>
+        <strong>@ViewBag.LateOrMissed</strong>
+        <small>Follow-ups</small>
+    </div>
+</div>
+
+@if (Model.Count == 0)
+{
+    <div class="panel text-center py-5">
+        <h2>No visits yet</h2>
+        <p class="muted">After your first visit, your doctors and follow-ups show up here.</p>
+        <a class="btn btn-teal" asp-action="TakeSerial">Take a serial</a>
+    </div>
+}
+
+<!-- one card per doctor -->
+<div class="mydoc-grid">
+    @foreach (MyDoctorSummary d in Model)
+    {
+        <div class="panel mydoc-card">
+            <div class="mydoc-head">
+                @if (d.Doctor.PhotoUrl != "")
+                {
+                    <img class="avatar avatar-lg avatar-photo" src="@d.Doctor.PhotoUrl" alt="@d.Doctor.Name" />
+                }
+                else
+                {
+                    <span class="avatar avatar-lg">@d.Doctor.FirstLetter()</span>
+                }
+                <div>
+                    <h3>@d.Doctor.Name</h3>
+                    <span class="muted">@Db.DepartmentName(d.Doctor.DepartmentId) · @d.Doctor.Degree</span>
+                </div>
+            </div>
+
+            <div class="mydoc-stats">
+                <div><b>@d.Visits.Count</b><small>Visits</small></div>
+                <div><b>@d.FollowUpsGiven</b><small>Follow-ups given</small></div>
+                <div><b>@d.FollowUpsKept</b><small>Follow-ups kept</small></div>
+            </div>
+
+            <div class="fu-line">
+                First visit <b>@Clock.LongDate(d.FirstVisit())</b> · Last visit <b>@Clock.LongDate(d.LastVisit())</b>
+                @if (d.FollowUpsLateOrMissed > 0)
+                {
+                    <span class="text-danger"> · @d.FollowUpsLateOrMissed late or missed</span>
+                }
+            </div>
+
+            <partial name="_FollowUpBox" model="d" />
+
+            <a class="btn btn-outline-teal" asp-action="MyDoctorHistory" asp-route-id="@d.Doctor.Id">View visit history</a>
+        </div>
+    }
+</div>
