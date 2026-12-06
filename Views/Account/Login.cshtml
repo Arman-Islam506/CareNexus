@@ -2,6 +2,10 @@
 @{
     Layout = "_LoginLayout";
     ViewData["Title"] = "Log in";
+
+    // set by AccountController: is the demo tab on, and which tab is open
+    bool demoOn = ViewBag.DemoOn == true;
+    string mode = ViewBag.Mode ?? "login";
 }
 
 <div class="login-shell">
@@ -24,58 +28,107 @@
         </ul>
     </section>
 
-    <!-- right side: login form -->
+    <!-- right side: login form (normal or demo) -->
     <section class="login-panel">
-        <form class="login-card" method="post" asp-action="Login">
+        <div class="login-card">
             <a class="login-back" asp-controller="Home" asp-action="Index"><partial name="_Icon" model="@("arrow")" /> Back to home</a>
-            <h2>Welcome back</h2>
-            <p class="muted">Choose who you are and log in</p>
 
-            <partial name="_Alerts" />
-            <div asp-validation-summary="ModelOnly" class="text-danger small"></div>
-
-            <!-- 4 role buttons (only one can be picked) -->
-            <label class="form-label">I am a</label>
-            <div class="role-pills mb-3">
-                <input type="radio" class="btn-check" name="Role" id="role-patient" value="Patient" checked="@(Model.Role == "Patient")" />
-                <label for="role-patient">Patient</label>
-
-                <input type="radio" class="btn-check" name="Role" id="role-doctor" value="Doctor" checked="@(Model.Role == "Doctor")" />
-                <label for="role-doctor">Doctor</label>
-
-                <input type="radio" class="btn-check" name="Role" id="role-assistant" value="Assistant" checked="@(Model.Role == "Assistant")" />
-                <label for="role-assistant">Assistant</label>
-
-                <input type="radio" class="btn-check" name="Role" id="role-admin" value="Admin" checked="@(Model.Role == "Admin")" />
-                <label for="role-admin">Admin</label>
+            <!-- logo on top of the card (also shows on phones, where the left side is small) -->
+            <div class="login-card-logo">
+                <partial name="_LogoMark" model="34" />
+                <span>Care<span class="brand-accent">Nexus</span></span>
             </div>
 
-            <div class="mb-3">
-                <label asp-for="Login" class="form-label"></label>
-                <input asp-for="Login" class="form-control" placeholder="e.g. 101 or patient101@carenexus.com" />
-                <span asp-validation-for="Login" class="text-danger small"></span>
-            </div>
+            <!-- 2 tabs: normal login and demo (the demo tab only shows if "DemoLogin": true in appsettings.json) -->
+            @if (demoOn)
+            {
+                <div class="login-tabs">
+                    <a class="@(mode == "login" ? "active" : "")" asp-action="Login">Log in</a>
+                    <a class="@(mode == "demo" ? "active" : "")" asp-action="Login" asp-route-mode="demo">Demo</a>
+                </div>
+            }
 
-            <div class="mb-3">
-                <label asp-for="Password" class="form-label"></label>
-                <input asp-for="Password" class="form-control" inputmode="numeric" maxlength="4" placeholder="4 digits" />
-                <span asp-validation-for="Password" class="text-danger small"></span>
-            </div>
+            @if (mode == "demo")
+            {
+                <!-- demo: pick a role, and the demo accounts are listed below -->
+                <form method="post" asp-action="Login">
+                    <h2>Try the demo</h2>
+                    <p class="muted">Choose a role and log in with a demo account</p>
 
-            <button class="btn btn-teal w-100" type="submit">Log in</button>
+                    <partial name="_Alerts" />
+                    <div asp-validation-summary="ModelOnly" class="text-danger small"></div>
 
-            <!-- demo accounts for testing (remove this box before giving the app to a real hospital) -->
-            <div class="demo-box mt-3">
-                <b>Demo accounts</b> — password for all: <b>1234</b><br />
-                Patient ID: 101, 102, 103<br />
-                Doctor ID: 201 – 205<br />
-                Assistant ID: 301 – 305<br />
-                Admin ID: 901
-            </div>
-            <p class="muted small mt-1 mb-0 text-center">
-                New patient? <a asp-action="Register">Create an account</a>
-            </p>
-        </form>
+                    <!-- 4 role buttons (only one can be picked) -->
+                    <label class="form-label">I am a</label>
+                    <div class="role-pills mb-3">
+                        <input type="radio" class="btn-check" name="Role" id="role-patient" value="Patient" checked="@(Model.Role == null || Model.Role == "Patient")" />
+                        <label for="role-patient">Patient</label>
+
+                        <input type="radio" class="btn-check" name="Role" id="role-doctor" value="Doctor" checked="@(Model.Role == "Doctor")" />
+                        <label for="role-doctor">Doctor</label>
+
+                        <input type="radio" class="btn-check" name="Role" id="role-assistant" value="Assistant" checked="@(Model.Role == "Assistant")" />
+                        <label for="role-assistant">Assistant</label>
+
+                        <input type="radio" class="btn-check" name="Role" id="role-admin" value="Admin" checked="@(Model.Role == "Admin")" />
+                        <label for="role-admin">Admin</label>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Login" class="form-label"></label>
+                        <input asp-for="Login" class="form-control" placeholder="e.g. 101 or patient101@carenexus.com" />
+                        <span asp-validation-for="Login" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Password" class="form-label"></label>
+                        <input asp-for="Password" class="form-control" inputmode="numeric" maxlength="4" placeholder="4 digits" />
+                        <span asp-validation-for="Password" class="text-danger small"></span>
+                    </div>
+
+                    <button class="btn btn-teal w-100" type="submit">Log in</button>
+
+                    <!-- demo accounts (shared, for testing only) -->
+                    <div class="demo-box mt-3">
+                        <b>Demo accounts</b> (password for all: <b>1234</b>)<br />
+                        Patient ID: 101, 102, 103<br />
+                        Doctor ID: 201 to 205<br />
+                        Assistant ID: 301 to 305<br />
+                        Admin ID: 901
+                    </div>
+                    <p class="muted small mt-2 mb-0 text-center">These are shared accounts. Please don't delete anything.</p>
+                </form>
+            }
+            else
+            {
+                <!-- normal login: just ID or email + password. The app finds the role from the account. -->
+                <form method="post" asp-action="Login">
+                    <h2>Welcome back</h2>
+                    <p class="muted">Log in to your account</p>
+
+                    <partial name="_Alerts" />
+                    <div asp-validation-summary="ModelOnly" class="text-danger small"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="Login" class="form-label"></label>
+                        <input asp-for="Login" class="form-control" autocomplete="username" />
+                        <span asp-validation-for="Login" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="Password" class="form-label">Password</label>
+                        <input asp-for="Password" class="form-control" inputmode="numeric" maxlength="4" autocomplete="current-password" />
+                        <span asp-validation-for="Password" class="text-danger small"></span>
+                    </div>
+
+                    <button class="btn btn-teal w-100" type="submit">Log in</button>
+
+                    <p class="muted small mt-3 mb-0 text-center">
+                        New patient? <a asp-action="Register">Create an account</a>
+                    </p>
+                </form>
+            }
+        </div>
     </section>
 </div>
 

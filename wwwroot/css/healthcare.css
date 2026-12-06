@@ -1,5 +1,5 @@
 /* =========================================================
-   CareNexus — main stylesheet (v2 professional look)
+   CareNexus main stylesheet
    Colours are at the top. Change --teal to re-brand for a hospital.
    ========================================================= */
 
@@ -757,6 +757,15 @@ a:hover { color: var(--teal-deep); }
 
 .demo-box { padding: 12px 14px; border-radius: 12px; background: var(--soft); font-size: 12px; color: var(--muted); line-height: 1.7; }
 
+/* login page: "Log in" and "Demo" tabs */
+.login-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; margin-bottom: 22px; border-radius: 12px; background: var(--soft); }
+.login-tabs a { padding: 9px 6px; border-radius: 9px; color: var(--muted); font-size: 14px; font-weight: 600; text-align: center; text-decoration: none; }
+.login-tabs a.active { background: #fff; color: var(--teal-deep); box-shadow: 0 1px 3px #0f172a1a; }
+
+/* logo at the top of the login card */
+.login-card-logo { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; color: var(--ink); font-size: 20px; font-weight: 800; }
+.login-card-logo .brand-accent { color: var(--teal); }
+
 /* =========================================================
    Public home page (Views/Home/Index.cshtml)
    ========================================================= */
@@ -912,7 +921,7 @@ a:hover { color: var(--teal-deep); }
 .report-disclaimer { margin-top: 18px; padding-top: 10px; border-top: 1px dashed var(--line); font-size: 13px; color: var(--muted); }
 
 /* =========================================================
-   v21: medicine rows, reminders, My Medicines, follow-ups, insights
+   Medicine rows, reminders, My Medicines, follow-ups, insights
    ========================================================= */
 
 /* ---- prescription form: medicine rows ---- */
@@ -1052,7 +1061,7 @@ a:hover { color: var(--teal-deep); }
 .reminders-grid { margin-bottom: 22px; }
 
 /* =========================================================
-   v23: contact numbers
+   Contact numbers
    ========================================================= */
 .contact-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; margin-top: 12px; padding: 9px 12px; border-radius: 10px; background: var(--teal-light); font-size: 13px; }
 .contact-line a { color: var(--teal-deep); text-decoration: none; }

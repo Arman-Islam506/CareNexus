@@ -1,7 +1,7 @@
 namespace CareNexus.Models;
 
 // Small helper classes for the medicine reminder and the "My Medicines" page.
-// They are NOT saved in the database, they are only used to show the pages.
+// They are not saved in the database, they are only used to show the pages.
 
 // One dose to take today, e.g. "Tab. Napa 500 mg" at Night
 public class DoseRow

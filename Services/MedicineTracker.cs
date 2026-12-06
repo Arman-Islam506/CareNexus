@@ -5,7 +5,7 @@ using MongoDB.Driver;
 namespace CareNexus.Services;
 
 // Medicine reminders + tracker.
-// It reads the medicine ROWS of a prescription (no AI, no text reading):
+// It reads the medicine rows of a prescription (no AI, no text reading):
 //   Tab. Napa 500 mg | 1 | 1 | 1 | 5 days
 //   -> take it Morning, Noon and Night, from the prescription day for 5 days.
 // When the patient presses "Mark taken" we save a DoseLog.
@@ -46,7 +46,7 @@ public class MedicineTracker
 
     // ---------- which prescriptions are active ----------
 
-    // The medicines a patient takes now come from the NEWEST prescription of each doctor.
+    // The medicines a patient takes now come from the newest prescription of each doctor.
     // (A new prescription from the same doctor replaces the old one.)
     public List<Prescription> ActivePrescriptions(string patientId)
     {

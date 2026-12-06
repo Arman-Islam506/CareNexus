@@ -5,7 +5,7 @@ using MongoDB.Bson.Serialization.Attributes;
 namespace CareNexus.Models;
 
 // One saved report check (the "My Reports" history).
-// We save ONLY the values and the explanation — never the uploaded file.
+// We save only the values and the explanation, never the uploaded file.
 [BsonIgnoreExtraElements]
 public class ReportCheck
 {

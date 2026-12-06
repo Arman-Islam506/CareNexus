@@ -31,14 +31,14 @@ public class Chamber
         return Days.Contains(dayName);
     }
 
-    // "Room 201 · 9:00 AM – 12:00 PM"
+    // "Room 201 · 9:00 AM - 12:00 PM"
     public string Title()
     {
         string room = Room == "" ? "Chamber" : Room;
         return room + " · " + TimeText();
     }
 
-    // "9:00 AM – 12:00 PM"
+    // "9:00 AM - 12:00 PM"
     public string TimeText()
     {
         return Clock.AmPm(StartTime) + " – " + Clock.AmPm(EndTime);

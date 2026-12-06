@@ -27,7 +27,7 @@
     User? nextDoctor = next != null ? Db.GetUser(next.DoctorId) : null;
     Chamber? nextChamber = next != null ? Db.GetChamber(next.ChamberId) : null;
 
-    // NEW v21: reminders
+    // reminders
     List<DoseRow> doses = ViewBag.TodayDoses;
     DoseScore medicineScore = ViewBag.MedicineScore;
     Prescription? followUp = ViewBag.FollowUp;
@@ -70,7 +70,7 @@ else
 }
 
 
-<!-- NEW v21: reminders (medicines, follow-up, food advice) -->
+<!-- reminders (medicines, follow-up, food advice) -->
 @if (doses.Count > 0 || followUp != null || dietRx != null)
 {
     <div class="content-grid reminders-grid">

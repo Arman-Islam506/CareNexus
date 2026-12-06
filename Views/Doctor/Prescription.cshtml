@@ -1,7 +1,7 @@
 @model Prescription
 @{
     ViewData["Title"] = "Prescription";
-    ViewData["Subtitle"] = "Write a prescription — the patient sees it right after saving";
+    ViewData["Subtitle"] = "Write a prescription. The patient sees it right after saving";
 
     Serial s = ViewBag.Serial;
     User? p = ViewBag.Patient;
@@ -156,7 +156,7 @@
             }
         </div>
 
-        <!-- NEW: did the patient take the medicines of my last prescription? -->
+        <!-- did the patient take the medicines of my last prescription? -->
         @if (lastRx != null && lastScore != null)
         {
             int? percent = lastScore.Percent();
@@ -164,7 +164,7 @@
                 <h2>Last prescription</h2>
                 @if (percent == null)
                 {
-                    <p class="muted mb-0">Prescription of @Clock.LongDate(lastRx.DayText()) — no doses to count yet.</p>
+                    <p class="muted mb-0">Prescription of @Clock.LongDate(lastRx.DayText()): no doses to count yet.</p>
                 }
                 else
                 {

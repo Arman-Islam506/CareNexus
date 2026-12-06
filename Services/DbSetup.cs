@@ -50,7 +50,7 @@ public static class DbSetup
             AddSampleVisits(db);
         }
 
-        // 8) NEW v23: demo pictures for accounts that have no photo yet
+        // 8) demo pictures for accounts that have no photo yet
         //    (turn off with  "DemoPhotos": false  in appsettings.json)
         if (!string.Equals(config["DemoPhotos"], "false", StringComparison.OrdinalIgnoreCase))
         {
@@ -173,7 +173,7 @@ public static class DbSetup
 
     private static void AddStartingData(Db db)
     {
-        // remove the old empty demo accounts made by v5 (they had no chambers)
+        // remove old empty demo accounts from early testing (they had no chambers)
         db.Users.DeleteMany(u => u.Email == "demo.doctor@carenexus.com" || u.Email == "demo.assistant@carenexus.com");
 
         // ---- departments ----
@@ -238,8 +238,8 @@ public static class DbSetup
         db.Users.InsertOne(assistant);
     }
 
-    // ===================== DEMO PICTURES (NEW v23) =====================
-    // Drawn pictures in wwwroot/img/demo. Only accounts WITHOUT a photo get one,
+    // ===================== DEMO PICTURES =====================
+    // Drawn pictures in wwwroot/img/demo. Only accounts without a photo get one,
     // so a real uploaded photo is never replaced.
 
     // first names we know are female (used when Gender is empty)

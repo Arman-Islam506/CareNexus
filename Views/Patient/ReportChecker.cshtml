@@ -24,7 +24,7 @@
         <small class="muted d-block">Max 10 MB.</small>
 
         <!-- option 2: type the values (no AI) -->
-        <label class="form-label mt-4" for="reportText">Or type the test values — one per line</label>
+        <label class="form-label mt-4" for="reportText">Or type the test values, one per line</label>
         <textarea class="form-control font-monospace" id="reportText" name="reportText" rows="6"
                   placeholder="Hemoglobin 10.5&#10;WBC 12.4&#10;Platelets 210&#10;Fasting sugar 126&#10;Cholesterol 220">@ViewBag.ReportText</textarea>
 
@@ -92,13 +92,13 @@
                     <a class="btn btn-sm btn-teal" asp-action="ReportView" asp-route-id="@savedId">Print this result</a>
                     <a class="btn btn-sm btn-outline-teal" asp-action="MyReports">My Reports</a>
                 </div>
-                <p class="muted small mt-2 mb-0">Saved in My Reports (only the values — your file is not saved).</p>
+                <p class="muted small mt-2 mb-0">Saved in My Reports (only the values, your file is not saved).</p>
             }
 
             if (readByAi)
             {
                 <p class="muted small mt-3 mb-0">
-                    Please check the values above against your paper report — the AI can misread a number.
+                    Please check the values above against your paper report, because the AI can misread a number.
                     High / Low is decided by CareNexus using the normal range printed on your report.
                 </p>
             }

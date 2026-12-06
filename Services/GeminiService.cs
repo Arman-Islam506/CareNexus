@@ -11,10 +11,10 @@ namespace CareNexus.Services;
 //   "Gemini": { "Model": "gemini-3.8-flash",
 //               "BackupModels": "gemini-3.5-flash,gemini-2.5-flash,gemini-3.1-flash-lite" }
 //
-// Safe design (AI only reads and explains, OUR CODE decides High / Low):
+// How it works (the AI only reads and explains, our code decides High / Low):
 //   1. AI reads the PDF / photo -> test name, value, unit, printed normal range
 //   2. our code cleans the numbers and flags High / Low
-//   3. AI writes a short, simple explanation of OUR flags
+//   3. AI writes a short, simple explanation of our flags
 public class GeminiService
 {
     private readonly HttpClient _http;
@@ -94,7 +94,7 @@ public class GeminiService
                 f.Unit = GetText(t, "unit");
                 double? low = CleanNumber(GetText(t, "rangeLow"));
                 double? high = CleanNumber(GetText(t, "rangeHigh"));
-                FlagFinding(f, low, high);                          // OUR code decides High / Low
+                FlagFinding(f, low, high);                          // our code decides High / Low
                 findings.Add(f);
             }
         }
@@ -123,7 +123,7 @@ public class GeminiService
         {
             f.Level = "Unknown";
             f.NormalRange = "not printed";
-            f.Note = "No normal range found — ask your doctor about this value.";
+            f.Note = "No normal range found. Ask your doctor about this value.";
             return;
         }
 
@@ -150,7 +150,7 @@ public class GeminiService
         // very far from normal -> mark as urgent
         if ((high != null && high > 0 && f.Value > high * 2) || (low != null && low > 0 && f.Value < low * 0.5))
         {
-            f.Note = "Very far from normal — please contact your doctor soon.";
+            f.Note = "Very far from normal. Please contact your doctor soon.";
             f.IsCritical = true;
         }
     }

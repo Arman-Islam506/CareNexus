@@ -14,8 +14,8 @@ public class Db
     public IMongoCollection<Serial> Serials;
     public IMongoCollection<Prescription> Prescriptions;
     public IMongoCollection<ReportCheck> ReportChecks;      // "My Reports" history
-    public IMongoCollection<DoseLog> DoseLogs;              // NEW: medicines the patient marked "taken"
-    public IMongoCollection<MoneyEntry> MoneyEntries;       // NEW: doctor's own income / expense entries
+    public IMongoCollection<DoseLog> DoseLogs;              // medicines the patient marked "taken"
+    public IMongoCollection<MoneyEntry> MoneyEntries;       // doctor's own income / expense entries
 
     public Db(IMongoDatabase database)
     {
@@ -125,7 +125,7 @@ public class Db
         return prefix + next.ToString("00");   // 1 -> "101", 2 -> "102", 100 -> "1100"
     }
 
-    // NEW v23: the assistant who works for this doctor (or null)
+    // the assistant who works for this doctor (or null)
     public User? AssistantOf(string? doctorId)
     {
         if (!IsValidId(doctorId)) return null;

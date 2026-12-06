@@ -16,13 +16,15 @@ public class AccountController : Controller
     private readonly EmailService _email;
     private readonly IWebHostEnvironment _env;
     private readonly ILogger<AccountController> _logger;
+    private readonly IConfiguration _config;
 
-    public AccountController(Db db, EmailService email, IWebHostEnvironment env, ILogger<AccountController> logger)
+    public AccountController(Db db, EmailService email, IWebHostEnvironment env, ILogger<AccountController> logger, IConfiguration config)
     {
         _db = db;
         _email = email;
         _env = env;
         _logger = logger;
+        _config = config;
     }
 
     // ---------- REGISTER ----------
@@ -169,7 +171,7 @@ public class AccountController : Controller
         _db.Users.ReplaceOne(u => u.Id == user.Id, user);
 
         string html =
-            "<h2>" + HospitalInfo.Name + " — email verification</h2>" +
+            "<h2>" + HospitalInfo.Name + ": email verification</h2>" +
             "<p>Hi " + System.Net.WebUtility.HtmlEncode(user.Name) + ",</p>" +
             "<p>Your verification code is:</p>" +
             "<h1 style='letter-spacing:6px'>" + code + "</h1>" +
@@ -185,7 +187,7 @@ public class AccountController : Controller
         {
             TempData["Error"] = "We could not send the email. Please try \"Send a new code\" again.";
 
-            // ONLY on your own PC: show the code in the Visual Studio Output window, for testing
+            // only on your own PC: show the code in the Visual Studio Output window, for testing
             if (_env.IsDevelopment())
             {
                 _logger.LogWarning("DEV ONLY - verification code for {Email}: {Code}", user.Email, code);
@@ -195,14 +197,19 @@ public class AccountController : Controller
 
     // ---------- LOGIN ----------
 
+    // /Account/Login            -> normal login (just ID/email + password)
+    // /Account/Login?mode=demo  -> demo tab (role buttons + the demo account list)
     [HttpGet]
-    public IActionResult Login()
+    public IActionResult Login(string? mode)
     {
         // already logged in? go to the dashboard
         if (User.Identity != null && User.Identity.IsAuthenticated)
         {
             return GoToDashboard(User.FindFirstValue(ClaimTypes.Role));
         }
+
+        ViewBag.DemoOn = DemoLoginOn();
+        ViewBag.Mode = (mode == "demo" && DemoLoginOn()) ? "demo" : "login";
         return View(new LoginViewModel());
     }
 
@@ -210,14 +217,22 @@ public class AccountController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Login(LoginViewModel model)
     {
+        // the demo tab sends a role, the normal login does not
+        string role = model.Role ?? "";
+        bool fromDemoTab = role != "";
+
+        // the page needs these again if we show the form with an error
+        ViewBag.DemoOn = DemoLoginOn();
+        ViewBag.Mode = (fromDemoTab && DemoLoginOn()) ? "demo" : "login";
+
         if (!ModelState.IsValid)
         {
             return View(model);
         }
 
-        // only allow our 4 roles
-        if (model.Role != Roles.Patient && model.Role != Roles.Doctor &&
-            model.Role != Roles.Assistant && model.Role != Roles.Admin)
+        // if a role was sent, it must be one of our 4 roles
+        if (fromDemoTab && role != Roles.Patient && role != Roles.Doctor &&
+            role != Roles.Assistant && role != Roles.Admin)
         {
             ModelState.AddModelError("", "Please pick a role.");
             return View(model);
@@ -235,7 +250,7 @@ public class AccountController : Controller
             user = _db.Users.Find(u => u.LoginId == login).FirstOrDefault();
         }
 
-        // wrong ID/email OR wrong password -> the same message (safer: attackers can't guess accounts)
+        // wrong ID/email or wrong password -> the same message (safer: attackers can't guess accounts)
         bool passwordOk = user != null
                           && user.PasswordHash != ""
                           && BCrypt.Net.BCrypt.Verify(model.Password, user.PasswordHash);
@@ -245,10 +260,11 @@ public class AccountController : Controller
             return View(model);
         }
 
-        // the role button must match the account's role
-        if (user.Role != model.Role)
+        // demo tab: the role button must match the account's role.
+        // normal login: no check needed, the account already knows its role.
+        if (fromDemoTab && user.Role != role)
         {
-            ModelState.AddModelError("", "This account is not a " + model.Role + " account. Pick the correct role.");
+            ModelState.AddModelError("", "This account is not a " + role + " account. Pick the correct role.");
             return View(model);
         }
 
@@ -259,7 +275,19 @@ public class AccountController : Controller
             return RedirectToAction("VerifyEmail", new { email = user.Email });
         }
 
-        // save who the user is inside the login cookie
+        await SignIn(user);
+        return GoToDashboard(user.Role);
+    }
+
+    // is the demo tab turned on? (appsettings.json -> "DemoLogin": true / false)
+    private bool DemoLoginOn()
+    {
+        return _config["DemoLogin"] == "True" || _config["DemoLogin"] == "true";
+    }
+
+    // saves who the user is inside the login cookie
+    private async Task SignIn(User user)
+    {
         List<Claim> claims = new List<Claim>();
         claims.Add(new Claim(ClaimTypes.NameIdentifier, user.Id!));
         claims.Add(new Claim(ClaimTypes.Name, user.Name));
@@ -274,8 +302,6 @@ public class AccountController : Controller
 
         await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme,
                                       new ClaimsPrincipal(identity), options);
-
-        return GoToDashboard(user.Role);
     }
 
     // ---------- LOGOUT ----------

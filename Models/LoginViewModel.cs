@@ -5,8 +5,9 @@ namespace CareNexus.Models;
 // What the Login form asks for
 public class LoginViewModel
 {
-    [Required]
-    public string Role { get; set; } = Roles.Patient;   // which role button was picked
+    // which role button was picked (only on the demo tab).
+    // Empty on the normal login: the role is taken from the account.
+    public string? Role { get; set; }
 
     [Required(ErrorMessage = "Please type your ID or email.")]
     [Display(Name = "ID or email")]

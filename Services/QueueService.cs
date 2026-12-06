@@ -233,13 +233,13 @@ public class QueueService
         if (s.AbsentCount >= 2)
         {
             s.Status = SerialStatus.Absent;
-            message = "Serial #" + s.SerialNo + " absent again — removed from the queue.";
+            message = "Serial #" + s.SerialNo + " absent again, removed from the queue.";
         }
         else
         {
             s.Status = SerialStatus.Waiting;
             s.QueueOrder = NextLateOrder(s);
-            message = "Serial #" + s.SerialNo + " not present — moved to the end of the queue.";
+            message = "Serial #" + s.SerialNo + " not present, moved to the end of the queue.";
         }
 
         _db.Serials.ReplaceOne(x => x.Id == s.Id, s);

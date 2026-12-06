@@ -4,7 +4,7 @@ using MongoDB.Bson.Serialization.Attributes;
 namespace CareNexus.Models;
 
 // Extra income or expense the doctor types in himself (My Insights page).
-// Fees collected by the assistant are counted automatically, they are NOT saved here.
+// Fees collected by the assistant are counted automatically, they are not saved here.
 [BsonIgnoreExtraElements]
 public class MoneyEntry
 {

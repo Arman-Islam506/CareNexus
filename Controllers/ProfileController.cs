@@ -7,7 +7,7 @@ using MongoDB.Driver;
 
 namespace CareNexus.Controllers;
 
-// "My Profile" page — every logged-in user can see and edit his own profile
+// "My Profile" page, every logged-in user can see and edit his own profile
 [Authorize]
 public class ProfileController : Controller
 {
@@ -65,7 +65,7 @@ public class ProfileController : Controller
         me.City = (city ?? "").Trim();
         me.Address = (address ?? "").Trim();
 
-        // NEW v23: only a doctor has the "show my phone to patients" switch
+        // only a doctor has the "show my phone to patients" switch
         if (me.Role == Roles.Doctor)
         {
             me.ShowPhone = showPhone;

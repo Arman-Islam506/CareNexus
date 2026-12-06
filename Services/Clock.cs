@@ -4,7 +4,7 @@ namespace CareNexus.Services;
 
 // Bangladesh time helper.
 // Bangladesh is always UTC+6 (no summer time), so this gives the same
-// result on your PC and on the Azure server (which runs in UTC).
+// result on your PC and on the hosting server (which may run in UTC).
 //
 // We save dates and times in the database as simple text:
 //   date      -> "2026-11-15"

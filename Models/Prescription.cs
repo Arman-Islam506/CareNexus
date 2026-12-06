@@ -19,19 +19,19 @@ public class Prescription
 
     public string Diagnosis { get; set; } = "";
 
-    // NEW (v21): medicines as rows (name + morning/noon/night + days).
+    // medicines as rows (name + morning/noon/night + days).
     // Reminders and the medicine tracker read these rows.
     public List<MedicineItem> Items { get; set; } = new List<MedicineItem>();
 
-    // OLD: medicines as text, one per line.
+    // medicines as text, one per line (the older way).
     // Old prescriptions only have this. New ones fill it too (made from the rows),
     // so every old page that shows "Medicines" still works.
     public string Medicines { get; set; } = "";
 
     public string Advice { get; set; } = "";
-    public string Diet { get; set; } = "";           // NEW: food / diet advice
+    public string Diet { get; set; } = "";           // food / diet advice
     public string FollowUp { get; set; } = "";       // follow-up note, e.g. "Bring CBC report"
-    public string FollowUpDate { get; set; } = "";   // NEW: "2026-12-03" (empty = no follow-up)
+    public string FollowUpDate { get; set; } = "";   // "2026-12-03" (empty = no follow-up)
 
     // the day the prescription was written: "2026-11-15"
     public string DayText()
@@ -52,7 +52,7 @@ public class MedicineItem
     public string Night { get; set; } = "0";
     public int Duration { get; set; }                // 5
     public string Unit { get; set; } = "days";       // days / weeks / months / continue
-    public string When { get; set; } = "After meal"; // After meal / Before meal / —
+    public string When { get; set; } = "After meal"; // After meal / Before meal / "—" (none)
 
     // the 3 times of day, in order
     public static readonly string[] SlotNames = { "Morning", "Noon", "Night" };
@@ -110,7 +110,7 @@ public class MedicineItem
     }
 
     // one line of text, used for the old "Medicines" field:
-    // "Tab. Napa 500 mg — 1+1+1, After meal, 5 days"
+    // "Tab. Napa 500 mg - 1+1+1, After meal, 5 days"
     public string ToLine()
     {
         string line = Name + " — " + DoseText();

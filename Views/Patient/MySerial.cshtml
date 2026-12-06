@@ -2,7 +2,7 @@
 @inject Db Db
 @{
     ViewData["Title"] = "My Serial";
-    ViewData["Subtitle"] = "Live status — this page refreshes every 20 seconds";
+    ViewData["Subtitle"] = "Live status. This page refreshes every 20 seconds";
 }
 
 @if (Model == null)
@@ -60,7 +60,7 @@
             <div><small>People ahead</small><b>@(row == null || row.Estimated == null ? "—" : row.PeopleAhead.ToString())</b></div>
         </div>
 
-        <!-- NEW v23: who to call if you are late -->
+        <!-- who to call if you are late -->
         @{ User? assistant = Db.AssistantOf(s.DoctorId); }
         @if (assistant != null && assistant.Phone != "")
         {

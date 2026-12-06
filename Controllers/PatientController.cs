@@ -69,7 +69,7 @@ public class PatientController : Controller
         ViewBag.PrescriptionCount = _db.Prescriptions.CountDocuments(p => p.PatientId == myId);
         ViewBag.VisitCount = _db.Serials.CountDocuments(s => s.PatientId == myId && s.Status == SerialStatus.Done);
 
-        // ---- NEW v21: reminders ----
+        // ---- reminders ----
         string today = Clock.Today();
 
         // 1) today's medicines (from the newest prescription of each doctor)
@@ -114,7 +114,7 @@ public class PatientController : Controller
         return View(me);
     }
 
-    // ===================== MY MEDICINES (NEW v21) =====================
+    // ===================== MY MEDICINES =====================
 
     // /Patient/MyMedicines?id=(prescription id)
     public IActionResult MyMedicines(string? id)
@@ -227,7 +227,7 @@ public class PatientController : Controller
         return View(doctors);
     }
 
-    // ===================== DOCTOR DETAILS (NEW v23) =====================
+    // ===================== DOCTOR DETAILS =====================
 
     // /Patient/DoctorDetails/(doctor id)
     public IActionResult DoctorDetails(string id)

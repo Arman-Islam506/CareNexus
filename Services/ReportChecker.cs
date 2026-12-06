@@ -40,9 +40,9 @@ public class TestRule
     }
 }
 
-// Simple report checker (no AI yet).
+// Simple report checker without AI (used when the patient types the values).
 // It reads lines like "Hemoglobin 10.5" and compares them with normal adult ranges.
-// Later we will add the Gemini AI to read the PDF / image automatically.
+// For uploaded PDF / photo files, GeminiService reads the values instead.
 public static class ReportChecker
 {
     private static readonly List<TestRule> Rules = new List<TestRule>
@@ -50,10 +50,10 @@ public static class ReportChecker
         new TestRule("Hemoglobin", "g/dL", 12, 17.5, "May point to anaemia (low blood).", "Can happen with dehydration or other conditions.", new[] { "hemoglobin", "haemoglobin", "hb", "hgb" }),
         new TestRule("WBC", "×10⁹/L", 4, 11, "Low white cells can lower immunity.", "Often seen with infection or inflammation.", new[] { "wbc", "white blood cell", "tc", "total count" }),
         new TestRule("Platelets", "×10⁹/L", 150, 450, "Low platelets can cause easy bleeding (check for dengue if fever).", "Can rise with infection or inflammation.", new[] { "platelet", "platelets", "plt" }),
-        new TestRule("Fasting blood sugar", "mg/dL", 70, 100, "Low sugar — eat something and inform the doctor.", "Higher than normal — may suggest prediabetes or diabetes.", new[] { "fbs", "fasting sugar", "fasting glucose", "fasting blood sugar", "glucose", "sugar" }),
+        new TestRule("Fasting blood sugar", "mg/dL", 70, 100, "Low sugar. Eat something and inform the doctor.", "Higher than normal. It may suggest prediabetes or diabetes.", new[] { "fbs", "fasting sugar", "fasting glucose", "fasting blood sugar", "glucose", "sugar" }),
         new TestRule("HbA1c", "%", 4, 5.6, "", "Average sugar of the last 3 months is high.", new[] { "hba1c", "a1c" }),
         new TestRule("Total cholesterol", "mg/dL", 0, 200, "", "High cholesterol raises heart risk.", new[] { "cholesterol", "total cholesterol" }),
-        new TestRule("Triglycerides", "mg/dL", 0, 150, "", "High — diet and exercise matter.", new[] { "triglyceride", "triglycerides", "tg" }),
+        new TestRule("Triglycerides", "mg/dL", 0, 150, "", "High. Diet and exercise matter.", new[] { "triglyceride", "triglycerides", "tg" }),
         new TestRule("Creatinine", "mg/dL", 0.6, 1.3, "Usually not a concern.", "May point to reduced kidney function.", new[] { "creatinine", "s. creatinine", "serum creatinine" }),
         new TestRule("SGPT (ALT)", "U/L", 7, 56, "", "Liver may be stressed or inflamed.", new[] { "sgpt", "alt" }),
         new TestRule("TSH", "mIU/L", 0.4, 4.0, "May point to an overactive thyroid.", "May point to an underactive thyroid.", new[] { "tsh" }),

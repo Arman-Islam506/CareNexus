@@ -86,7 +86,7 @@ public class DoctorController : Controller
                                                               && s.Status == SerialStatus.Done);
         ViewBag.LatestReport = _db.LatestReportOf(patientId);   // the patient's last report check (or null)
 
-        // NEW: how well the patient took the medicines of my LAST prescription
+        // how well the patient took the medicines of my last prescription
         string thisSerialId = serial.Id!;
         List<Prescription> older = _db.Prescriptions.Find(p => p.PatientId == patientId && p.DoctorId == myId
                                                             && p.SerialId != thisSerialId).ToList();
@@ -94,7 +94,7 @@ public class DoctorController : Controller
         ViewBag.LastPrescription = last;
         ViewBag.LastScore = last != null ? _tracker.ScoreOf(last) : null;
 
-        // NEW: medicine names I used before (suggested while typing)
+        // medicine names I used before (suggested while typing)
         List<Prescription> mine = _db.Prescriptions.Find(p => p.DoctorId == myId).ToList();
         List<string> names = new List<string>();
         foreach (Prescription p in mine)
@@ -107,7 +107,7 @@ public class DoctorController : Controller
         names.Sort();
         ViewBag.MedicineNames = names;
 
-        // an OLD prescription (before v21) has only text lines:
+        // an older prescription has only text lines (no medicine rows):
         // put each line in a row, so the doctor only has to set the doses
         ViewBag.IsOldStyle = false;
         if (prescription.Items.Count == 0 && prescription.Medicines.Trim() != "")
@@ -257,7 +257,7 @@ public class DoctorController : Controller
         List<QueueRow> rows = new List<QueueRow>();
         foreach (Serial s in serials)
         {
-            // NEW: date filter (dates are saved like "2026-11-15", so we can compare the text)
+            // date filter (dates are saved like "2026-11-15", so we can compare the text)
             if (Clock.IsDate(from) && string.Compare(s.Date, from) < 0) continue;
             if (Clock.IsDate(to) && string.Compare(s.Date, to) > 0) continue;
 
@@ -290,7 +290,7 @@ public class DoctorController : Controller
         return View(rows);
     }
 
-    // ===================== FOLLOW-UPS (NEW v21) =====================
+    // ===================== FOLLOW-UPS =====================
 
     // /Doctor/FollowUps?date=2026-12-03
     // patients I asked to come back on that day + did they book a serial?
@@ -330,7 +330,7 @@ public class DoctorController : Controller
             row.PatientPhone = patient.Phone;
             row.VisitDate = visitDate;
 
-            // a serial with me AFTER that visit (not absent) = booked
+            // a serial with me after that visit (not absent) = booked
             string patientId = p.PatientId;
             List<Serial> later = _db.Serials.Find(s => s.PatientId == patientId && s.DoctorId == myId).ToList();
             Serial? next = later.Where(s => string.Compare(s.Date, visitDate) > 0 && s.Status != SerialStatus.Absent)
@@ -350,7 +350,7 @@ public class DoctorController : Controller
         return View(rows);
     }
 
-    // ===================== MY INSIGHTS (NEW v21) =====================
+    // ===================== MY INSIGHTS =====================
 
     // /Doctor/Insights?month=2026-11
     public IActionResult Insights(string? month)
@@ -419,7 +419,7 @@ public class DoctorController : Controller
 
     // ===================== PATIENT'S REPORT CHECK =====================
 
-    // the doctor can open a saved report check of HIS OWN patient (read-only, printable)
+    // the doctor can open a saved report check of his own patient (read-only, printable)
     public IActionResult PatientReport(string id)
     {
         ReportCheck? check = _db.GetReportCheck(id);

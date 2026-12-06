@@ -61,7 +61,7 @@
                 }
             </div>
 
-            <!-- NEW v23: who to call for serials -->
+            <!-- who to call for serials -->
             @{ User? assistant = Db.AssistantOf(d.Id); }
             <div class="contact-line">
                 @if (assistant != null && assistant.Phone != "")

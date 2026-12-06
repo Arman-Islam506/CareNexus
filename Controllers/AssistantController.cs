@@ -226,7 +226,7 @@ public class AssistantController : Controller
         string message = result.Message + " Patient: " + patient.Name + " (ID " + patient.LoginId + ").";
         if (isNewPatient)
         {
-            message = message + " New account made — tell the patient: ID " + patient.LoginId + ", password 1234.";
+            message = message + " New account made. Tell the patient: ID " + patient.LoginId + ", password 1234.";
         }
         TempData["Success"] = message;
         return RedirectToAction("Index", new { date, chamberId });
