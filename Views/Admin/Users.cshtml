@@ -27,13 +27,33 @@
     }
 </form>
 
+<!-- delete many users at once: the tick boxes in the table belong to this form (form="bulkForm") -->
+<form id="bulkForm" class="bulk-bar" method="post" asp-action="DeleteUsers"
+      onsubmit="return confirm('Delete ' + selectedCount() + ' selected user(s)? This can\'t be undone.');">
+    <input type="hidden" name="role" value="@selected" />
+    <input type="hidden" name="search" value="@ViewBag.Search" />
+    <span class="muted" id="selectedText">No users selected</span>
+    <button class="btn btn-sm btn-danger" id="bulkDelete" type="submit" disabled>Delete selected</button>
+</form>
+
 <div class="panel">
     <table class="table align-middle">
-        <thead><tr><th>ID</th><th>Name</th><th>Role</th><th>Phone</th><th>Email</th><th>Details</th><th></th></tr></thead>
+        <thead>
+            <tr>
+                <th class="check-col"><input type="checkbox" class="form-check-input" id="selectAll" title="Select all" /></th>
+                <th>ID</th><th>Name</th><th>Role</th><th>Phone</th><th>Email</th><th>Details</th><th></th>
+            </tr>
+        </thead>
         <tbody>
             @foreach (User u in Model)
             {
                 <tr>
+                    <td class="check-col">
+                        @if (u.Role != Roles.Admin)
+                        {
+                            <input type="checkbox" class="form-check-input row-check" name="ids" value="@u.Id" form="bulkForm" />
+                        }
+                    </td>
                     <td><b>@u.LoginId</b></td>
                     <td>@u.Name</td>
                     <td><span class="status">@u.Role</span></td>
@@ -66,8 +86,40 @@
             }
             @if (Model.Count == 0)
             {
-                <tr><td colspan="7" class="muted text-center py-4">No users.</td></tr>
+                <tr><td colspan="8" class="muted text-center py-4">No users.</td></tr>
             }
         </tbody>
     </table>
 </div>
+
+@section Scripts {
+    <script>
+        // tick boxes: "select all" + count + enable the delete button
+        var selectAll = document.getElementById("selectAll");
+        var rowChecks = document.querySelectorAll(".row-check");
+        var bulkDelete = document.getElementById("bulkDelete");
+        var selectedText = document.getElementById("selectedText");
+
+        function selectedCount() {
+            return document.querySelectorAll(".row-check:checked").length;
+        }
+
+        function updateBar() {
+            var count = selectedCount();
+            bulkDelete.disabled = (count == 0);
+            selectedText.innerText = count == 0 ? "No users selected" : count + " selected";
+            selectAll.checked = (count > 0 && count == rowChecks.length);
+        }
+
+        selectAll.addEventListener("change", function () {
+            for (var i = 0; i < rowChecks.length; i++) {
+                rowChecks[i].checked = selectAll.checked;
+            }
+            updateBar();
+        });
+
+        for (var i = 0; i < rowChecks.length; i++) {
+            rowChecks[i].addEventListener("change", updateBar);
+        }
+    </script>
+}

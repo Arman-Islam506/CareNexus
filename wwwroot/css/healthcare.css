@@ -1073,3 +1073,8 @@ a:hover { color: var(--teal-deep); }
 .contact-card .stat-icon { position: static; flex-shrink: 0; }
 .contact-number { color: var(--teal-deep); font-size: 18px; font-weight: 800; text-decoration: none; }
 .contact-number:hover { text-decoration: underline; }
+
+/* admin users: tick boxes + "Delete selected" bar */
+.check-col { width: 40px; }
+.check-col .form-check-input { margin: 0; cursor: pointer; }
+.bulk-bar { display: flex; align-items: center; justify-content: flex-end; gap: 12px; margin-bottom: 12px; }

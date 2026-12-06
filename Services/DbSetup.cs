@@ -27,7 +27,7 @@ public static class DbSetup
 
         // 3) demo admin + demo patients
         AddUserIfMissing(db, "901", "Hospital Admin", "admin901@carenexus.com", "01900000001", Roles.Admin);
-        AddUserIfMissing(db, "101", "Arman Islam", "patient101@carenexus.com", "01711111111", Roles.Patient);
+        AddUserIfMissing(db, "101", "Tahmid Rahman", "patient101@carenexus.com", "01711111111", Roles.Patient);
         AddUserIfMissing(db, "102", "Sadia Akter", "patient102@carenexus.com", "01722222222", Roles.Patient);
         AddUserIfMissing(db, "103", "Rafiq Hasan", "patient103@carenexus.com", "01733333333", Roles.Patient);
 

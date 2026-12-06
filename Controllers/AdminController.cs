@@ -172,6 +172,38 @@ public class AdminController : Controller
         return RedirectToAction("Users");
     }
 
+    // deletes all the users ticked on the Users page (admins are always skipped)
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public IActionResult DeleteUsers(List<string> ids, string? role, string? search)
+    {
+        if (ids == null || ids.Count == 0)
+        {
+            TempData["Error"] = "Tick at least one user first.";
+            return RedirectToAction("Users", new { role, search });
+        }
+
+        int deleted = 0;
+        foreach (string id in ids)
+        {
+            User? user = _db.GetUser(id);
+            if (user == null || user.Role == Roles.Admin) continue;   // never delete an admin
+
+            _db.Users.DeleteOne(u => u.Id == user.Id);
+            if (user.Role == Roles.Doctor)
+            {
+                _db.Chambers.DeleteMany(c => c.DoctorId == user.Id);   // his chambers go too
+            }
+            deleted = deleted + 1;
+        }
+
+        if (deleted == 0) TempData["Error"] = "No user was deleted.";
+        else TempData["Success"] = deleted + " user(s) deleted.";
+
+        // go back to the same filter and search
+        return RedirectToAction("Users", new { role, search });
+    }
+
     // ===================== DEPARTMENTS =====================
 
     // /Admin/Departments?search=card

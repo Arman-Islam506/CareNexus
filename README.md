@@ -53,7 +53,7 @@ There are four roles. Everyone logs in with an ID or email and a 4-digit passwor
 ### Admin
 
 - Dashboard with serials per day, today's status and numbers per department
-- Users list with role filter and search, add doctor or assistant, delete user
+- Users list with role filter and search, add doctor or assistant, delete one user or tick several and delete them together
 - Departments with search, add and delete
 - Chamber schedules (room, days, start and end time)
 
@@ -168,7 +168,7 @@ Password for all demo accounts: `1234`. You can use the ID or the email. These a
 | ID | Role | Name |
 |---|---|---|
 | 901 | Admin | Hospital Admin |
-| 101, 102, 103 | Patient | Arman Islam, Sadia Akter, Rafiq Hasan |
+| 101, 102, 103 | Patient | Tahmid Rahman, Sadia Akter, Rafiq Hasan |
 | 201 | Doctor | Dr. Rahman Khan (Cardiology, 4 PM to 10 PM) |
 | 202 | Doctor | Dr. Nusrat Jahan (Medicine, 9 AM to 2 PM) |
 | 203 | Doctor | Dr. Tanvir Ahmed (Pediatrics, 3 PM to 9 PM) |
@@ -196,7 +196,9 @@ The theme colour is `--teal` at the top of `wwwroot/css/healthcare.css`. Demo pi
 
 The live site runs on MonsterASP.NET (free plan, EU datacenter). I publish from Visual Studio with the site's Web Deploy profile. The secret keys live in an `appsettings.Production.json` file on the server, created through the host's file manager, so they never go to GitHub. MongoDB Atlas allows connections from any IP (`0.0.0.0/0`) because the host's IP can change.
 
-The free plan does not include HTTPS yet, so for now the login cookie works on HTTP and HTTPS redirection is turned off in `Program.cs`. Both should be switched back on once HTTPS is enabled.
+HTTPS is on (free certificate from the host), and the app sends every http:// visitor to https://. The login cookie only travels over HTTPS.
+
+When publishing, keep "Exclude files from the App_Data folder" ticked in the publish settings. The app keeps its cookie keys in `App_Data/keys` on the server; if that folder is deleted, users get an HTTP 400 error on their next login until they reload the page.
 
 ## Security
 
@@ -218,9 +220,9 @@ The free plan does not include HTTPS yet, so for now the login cookie works on H
 
 ## Limitations and future work
 
-Current limits: free hosting on a single server without HTTPS, the free MongoDB tier (512 MB), the Gemini free daily limit, and pages that refresh every 20 seconds instead of updating instantly.
+Current limits: free hosting on a single server, the free MongoDB tier (512 MB), the Gemini free daily limit, and pages that refresh every 20 seconds instead of updating instantly.
 
-Planned next: HTTPS and Google sign-in, SMS and push reminders, a "doctor is running late" message, Bangla language, letting the patient confirm the AI values before the check, more than one hospital in one system with a head-office panel, real-time updates with SignalR, and pharmacy integration so prescribed medicines are ready when the patient arrives.
+Planned next: Google sign-in, SMS and push reminders, a "doctor is running late" message, Bangla language, letting the patient confirm the AI values before the check, more than one hospital in one system with a head-office panel, real-time updates with SignalR, and pharmacy integration so prescribed medicines are ready when the patient arrives.
 
 ## Author
 
