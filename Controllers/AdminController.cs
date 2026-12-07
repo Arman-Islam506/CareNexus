@@ -68,7 +68,7 @@ public class AdminController : Controller
 
         ViewBag.Role = role;
         ViewBag.Search = search;
-        return View(users.OrderBy(u => u.Role).ThenBy(u => u.Name).ToList());
+        return View(users.OrderBy(u => u.Role).ThenBy(u => u.LoginId).ToList());   // 301, 302, 303 ...
     }
 
     [HttpGet]
@@ -148,6 +148,130 @@ public class AdminController : Controller
 
         TempData["Success"] = role + " " + user.Name + " added. Login ID: " + user.LoginId + ".";
         return RedirectToAction("Users", new { role });
+    }
+
+    // ===================== EDIT A USER =====================
+
+    // /Admin/EditUser/<id>  (works for every role)
+    [HttpGet]
+    public IActionResult EditUser(string id)
+    {
+        User? user = _db.GetUser(id);
+        if (user == null)
+        {
+            TempData["Error"] = "User not found.";
+            return RedirectToAction("Users");
+        }
+
+        ViewBag.Departments = _db.AllDepartments();
+        ViewBag.Doctors = _db.AllDoctors();
+        return View(user);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public IActionResult EditUser(string id, string loginId, string name, string email, string? phone, string? password,
+                                  int? age, string? gender, string? bloodGroup, string? city, string? address,
+                                  string? departmentId, string? degree, int experienceYears, int fee, string? doctorId)
+    {
+        User? user = _db.GetUser(id);
+        if (user == null)
+        {
+            TempData["Error"] = "User not found.";
+            return RedirectToAction("Users");
+        }
+
+        string cleanId = (loginId ?? "").Trim();
+        string cleanEmail = (email ?? "").Trim().ToLower();
+
+        // ---- checks ----
+        string error = "";
+
+        // login ID: only digits, and the first digit must match the role
+        string prefix = "1";
+        if (user.Role == Roles.Doctor) prefix = "2";
+        if (user.Role == Roles.Assistant) prefix = "3";
+        if (user.Role == Roles.Admin) prefix = "9";
+
+        if (cleanId.Length < 3 || !cleanId.All(char.IsDigit))
+        {
+            error = "Login ID must be at least 3 digits, numbers only.";
+        }
+        else if (!cleanId.StartsWith(prefix))
+        {
+            error = "A " + user.Role + " ID must start with " + prefix + " (e.g. " + prefix + "01).";
+        }
+        else if (_db.Users.CountDocuments(u => u.LoginId == cleanId && u.Id != user.Id) > 0)
+        {
+            error = "Login ID " + cleanId + " is already used by someone else.";
+        }
+        else if (string.IsNullOrWhiteSpace(name) || cleanEmail == "")
+        {
+            error = "Name and email are required.";
+        }
+        else if (_db.Users.CountDocuments(u => u.Email == cleanEmail && u.Id != user.Id) > 0)
+        {
+            error = "This email is already used by someone else.";
+        }
+        else if (user.Role == Roles.Doctor && string.IsNullOrEmpty(departmentId))
+        {
+            error = "Please choose a department for the doctor.";
+        }
+        else if (user.Role == Roles.Assistant && string.IsNullOrEmpty(doctorId))
+        {
+            error = "Please choose which doctor the assistant works for.";
+        }
+
+        // password is optional here: empty = keep the old one
+        string newPassword = (password ?? "").Trim();
+        if (error == "" && newPassword != "")
+        {
+            if (newPassword.Length != 4 || !newPassword.All(char.IsDigit))
+            {
+                error = "Password must be exactly 4 digits.";
+            }
+        }
+
+        if (error != "")
+        {
+            TempData["Error"] = error;
+            return RedirectToAction("EditUser", new { id });
+        }
+
+        // ---- save ----
+        user.LoginId = cleanId;
+        user.Name = name.Trim();
+        user.Email = cleanEmail;
+        user.Phone = (phone ?? "").Trim();
+        user.Age = age;
+        user.Gender = gender ?? "";
+        user.BloodGroup = bloodGroup ?? "";
+        user.City = (city ?? "").Trim();
+        user.Address = (address ?? "").Trim();
+
+        if (newPassword != "")
+        {
+            user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(newPassword, 12);
+        }
+
+        if (user.Role == Roles.Doctor)
+        {
+            user.DepartmentId = departmentId ?? "";
+            user.Degree = (degree ?? "").Trim();
+            user.ExperienceYears = experienceYears;
+            user.Fee = fee;
+        }
+        if (user.Role == Roles.Assistant)
+        {
+            user.DoctorId = doctorId ?? "";
+        }
+
+        _db.Users.ReplaceOne(u => u.Id == user.Id, user);
+
+        string message = user.Name + " saved.";
+        if (newPassword != "") message = message + " New password set.";
+        TempData["Success"] = message;
+        return RedirectToAction("Users", new { role = user.Role });
     }
 
     [HttpPost]

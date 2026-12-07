@@ -74,13 +74,16 @@
                         }
                     </td>
                     <td class="text-end">
-                        @if (u.Role != Roles.Admin)
-                        {
-                            <form method="post" asp-action="DeleteUser" onsubmit="return confirm('Delete this user?');">
-                                <input type="hidden" name="id" value="@u.Id" />
-                                <button class="btn btn-sm btn-outline-danger" type="submit">Delete</button>
-                            </form>
-                        }
+                        <div class="d-flex gap-2 justify-content-end">
+                            <a class="btn btn-sm btn-outline-teal" asp-action="EditUser" asp-route-id="@u.Id">Edit</a>
+                            @if (u.Role != Roles.Admin)
+                            {
+                                <form method="post" asp-action="DeleteUser" onsubmit="return confirm('Delete this user?');">
+                                    <input type="hidden" name="id" value="@u.Id" />
+                                    <button class="btn btn-sm btn-outline-danger" type="submit">Delete</button>
+                                </form>
+                            }
+                        </div>
                     </td>
                 </tr>
             }

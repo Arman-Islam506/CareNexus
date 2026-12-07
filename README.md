@@ -54,7 +54,7 @@ There are four roles. Everyone logs in with an ID or email and a 4-digit passwor
 ### Admin
 
 - Dashboard with serials per day, today's status and numbers per department
-- Users list with role filter and search, add doctor or assistant, delete one user or tick several and delete them together
+- Users list (sorted by ID) with role filter and search, add doctor or assistant, edit any user (login ID, email, new password, personal and role details), delete one user or tick several and delete them together
 - Departments with search, add and delete
 - Chamber schedules (room, days, start and end time)
 
