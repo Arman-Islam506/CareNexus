@@ -24,10 +24,15 @@ public class GeminiService
     // the last error message (shown on the page while testing)
     public string LastError = "";
 
+    // the model that answered last time.
+    // It is static, so it is kept between calls. Next time we try this model first
+    // and don't wait for a slow one again.
+    private static string _goodModel = "";
+
     public GeminiService(HttpClient http, IConfiguration config, ILogger<GeminiService> logger)
     {
         _http = http;
-        _http.Timeout = TimeSpan.FromSeconds(60);
+        _http.Timeout = TimeSpan.FromSeconds(30);   // if a model takes longer than this, we skip it
         _config = config;
         _logger = logger;
     }
@@ -50,7 +55,7 @@ public class GeminiService
             "Do NOT include the patient's name, ID, phone, address or any personal details. " +
             "If this is not a lab report, return {\"tests\":[]}.";
 
-        // the request: the file (as base64) + our instructions, and "answer in JSON"
+        // what we send: the file (as base64 text), our instructions, and "answer in JSON"
         var body = new
         {
             contents = new[]
@@ -183,7 +188,7 @@ public class GeminiService
 
     // ---------- the actual web call to Gemini ----------
     // returns the AI's text answer, or null if something went wrong.
-    // If one model's free limit is used up (429), it tries the backup models.
+    // If a model's free limit is used up (429) or it is too slow (30 seconds), it tries the backup models.
     private async Task<string?> CallGemini(object body)
     {
         string? apiKey = _config["Gemini:ApiKey"];
@@ -202,6 +207,13 @@ public class GeminiService
             if (name.Trim() != "") models.Add(name.Trim());
         }
 
+        // if a model worked last time, move it to the front of the list
+        if (_goodModel != "" && models.Contains(_goodModel))
+        {
+            models.Remove(_goodModel);
+            models.Insert(0, _goodModel);
+        }
+
         string bodyJson = JsonSerializer.Serialize(body);
 
         foreach (string model in models)
@@ -216,6 +228,7 @@ public class GeminiService
                     request.Headers.Add("x-goog-api-key", apiKey);
                     request.Content = new StringContent(bodyJson, Encoding.UTF8, "application/json");
 
+                    DateTime started = DateTime.Now;
                     HttpResponseMessage response = await _http.SendAsync(request);
                     string json = await response.Content.ReadAsStringAsync();
                     int code = (int)response.StatusCode;
@@ -230,23 +243,36 @@ public class GeminiService
                         {
                             if (p.TryGetProperty("text", out JsonElement t)) text.Append(t.GetString());
                         }
+
+                        // remember this model, and write how long it took in the Output window
+                        _goodModel = model;
+                        double seconds = (DateTime.Now - started).TotalSeconds;
+                        _logger.LogInformation("Gemini answered with {Model} in {Seconds} s", model, Math.Round(seconds, 1));
                         return text.ToString();
                     }
 
                     LastError = "Gemini error " + code + " (model: " + model + "): " + json;
                     _logger.LogWarning("Gemini error {Code} with {Model}", code, model);
 
-                    // daily limit used up -> no point waiting, go to the next model
+                    // daily limit used up: no point waiting, go to the next model
                     if (code == 429 && json.Contains("per day")) break;
 
-                    // busy for a moment -> wait 2 s and try this model once more
+                    // busy for a moment: wait 2 seconds and try this model once more
                     if ((code == 429 || code == 500 || code == 503) && attempt < 2)
                     {
                         await Task.Delay(2000);
                         continue;
                     }
 
-                    // model not found (404) or other problem -> next model
+                    // model not found (404) or some other problem: go to the next model
+                    break;
+                }
+                catch (TaskCanceledException)
+                {
+                    // no answer in 30 seconds: this model is too slow right now, so try the next one
+                    LastError = "Gemini took too long (model: " + model + ")";
+                    if (_goodModel == model) _goodModel = "";   // don't put it first next time
+                    _logger.LogWarning("Gemini timeout with {Model}", model);
                     break;
                 }
                 catch (Exception ex)
