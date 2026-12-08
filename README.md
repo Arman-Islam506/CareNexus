@@ -58,6 +58,7 @@ There are four roles. Everyone logs in with an ID or email and a 4-digit passwor
 - Users list (sorted by ID) with role filter and search, add doctor or assistant, edit any user (login ID, email, new password, personal and role details), delete one user or tick several and delete them together
 - Departments with search, add and delete
 - Chamber schedules (room, days, start and end time)
+- Reviews: see all patient reviews, filter by doctor or stars, and delete rude or fake ones
 
 ## How the live queue works
 

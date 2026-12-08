@@ -150,6 +150,47 @@ public class AdminController : Controller
         return RedirectToAction("Users", new { role });
     }
 
+    // ===================== REVIEWS =====================
+
+    // /Admin/Reviews or /Admin/Reviews?doctorId=...&stars=1
+    public IActionResult Reviews(string? doctorId, int stars)
+    {
+        List<Review> reviews = _db.Reviews.Find(r => true).ToList();
+
+        // filter by doctor
+        if (!string.IsNullOrEmpty(doctorId))
+        {
+            reviews = reviews.Where(r => r.DoctorId == doctorId).ToList();
+        }
+        // filter by stars (e.g. only 1-star reviews)
+        if (stars >= 1 && stars <= 5)
+        {
+            reviews = reviews.Where(r => r.Stars == stars).ToList();
+        }
+
+        ViewBag.Doctors = _db.AllDoctors();
+        ViewBag.DoctorId = doctorId;
+        ViewBag.Stars = stars;
+        return View(reviews.OrderByDescending(r => r.UpdatedAt).ToList());
+    }
+
+    // removes one review (e.g. rude or fake)
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public IActionResult DeleteReview(string id, string? doctorId, int stars)
+    {
+        if (!Db.IsValidId(id))
+        {
+            TempData["Error"] = "Review not found.";
+        }
+        else
+        {
+            _db.Reviews.DeleteOne(r => r.Id == id);
+            TempData["Success"] = "Review deleted.";
+        }
+        return RedirectToAction("Reviews", new { doctorId, stars });
+    }
+
     // ===================== EDIT A USER =====================
 
     // /Admin/EditUser/<id>  (works for every role)

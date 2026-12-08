@@ -1,0 +1,75 @@
+@model List<Review>
+@inject Db Db
+@{
+    ViewData["Title"] = "Reviews";
+    ViewData["Subtitle"] = "Patient reviews of doctors";
+    List<User> doctors = ViewBag.Doctors;
+    string? selectedDoctor = ViewBag.DoctorId;
+    int selectedStars = ViewBag.Stars;
+}
+
+@functions {
+    // 4 -> "★★★★☆"
+    string StarText(int stars)
+    {
+        string text = "";
+        for (int i = 1; i <= 5; i++)
+        {
+            text = text + (i <= stars ? "★" : "☆");
+        }
+        return text;
+    }
+}
+
+<!-- filters -->
+<form class="toolbar" method="get">
+    <select class="form-select filter" name="doctorId" onchange="this.form.submit()">
+        <option value="">All doctors</option>
+        @foreach (User d in doctors)
+        {
+            <option value="@d.Id" selected="@(d.Id == selectedDoctor)">@d.LoginId · @d.Name</option>
+        }
+    </select>
+    <select class="form-select filter" name="stars" onchange="this.form.submit()">
+        <option value="0">All stars</option>
+        @for (int s = 5; s >= 1; s--)
+        {
+            <option value="@s" selected="@(s == selectedStars)">@s star@(s == 1 ? "" : "s")</option>
+        }
+    </select>
+    <span class="muted">@Model.Count review@(Model.Count == 1 ? "" : "s")</span>
+</form>
+
+<div class="panel">
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead>
+                <tr><th>Date</th><th>Doctor</th><th>Patient</th><th>Stars</th><th>Comment</th><th></th></tr>
+            </thead>
+            <tbody>
+                @foreach (Review r in Model)
+                {
+                    <tr>
+                        <td>@Clock.LongDate(r.UpdatedAt.Length >= 10 ? r.UpdatedAt.Substring(0, 10) : r.UpdatedAt)</td>
+                        <td>@Db.UserName(r.DoctorId)</td>
+                        <td>@Db.UserName(r.PatientId)</td>
+                        <td><span class="star-text">@StarText(r.Stars)</span></td>
+                        <td>@(r.Comment == "" ? "—" : r.Comment)</td>
+                        <td class="text-end">
+                            <form method="post" asp-action="DeleteReview" onsubmit="return confirm('Delete this review?');">
+                                <input type="hidden" name="id" value="@r.Id" />
+                                <input type="hidden" name="doctorId" value="@selectedDoctor" />
+                                <input type="hidden" name="stars" value="@selectedStars" />
+                                <button class="btn btn-sm btn-outline-danger" type="submit">Delete</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+                @if (Model.Count == 0)
+                {
+                    <tr><td colspan="6" class="muted text-center py-4">No reviews.</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

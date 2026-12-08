@@ -59,9 +59,10 @@
         else if (role == Roles.Admin)
         {
             <a class="side-link @Active("Admin", "Index")" asp-controller="Admin" asp-action="Index"><partial name="_Icon" model="@("grid")" />Dashboard</a>
-            <a class="side-link @Active("Admin", "Users")@Active("Admin", "AddUser")" asp-controller="Admin" asp-action="Users"><partial name="_Icon" model="@("users")" />Users</a>
+            <a class="side-link @Active("Admin", "Users")@Active("Admin", "AddUser")@Active("Admin", "EditUser")" asp-controller="Admin" asp-action="Users"><partial name="_Icon" model="@("users")" />Users</a>
             <a class="side-link @Active("Admin", "Departments")" asp-controller="Admin" asp-action="Departments"><partial name="_Icon" model="@("building")" />Departments</a>
             <a class="side-link @Active("Admin", "Schedules")" asp-controller="Admin" asp-action="Schedules"><partial name="_Icon" model="@("calendar")" />Schedules</a>
+            <a class="side-link @Active("Admin", "Reviews")" asp-controller="Admin" asp-action="Reviews"><partial name="_Icon" model="@("heart")" />Reviews</a>
         }
 
         @if (role != "")
