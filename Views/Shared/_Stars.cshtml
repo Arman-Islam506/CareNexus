@@ -1,0 +1,14 @@
+@model DoctorRating
+@* Small star line: ★★★★☆ 4.6 (12 reviews). Gold part width = average / 5. *@
+@if (Model.Count == 0)
+{
+    <span class="rating-line muted">☆ No reviews yet</span>
+}
+else
+{
+    <span class="rating-line" title="@Model.AverageText() out of 5">
+        <span class="stars"><span class="stars-fill" style="width:@Model.FillPercent()">★★★★★</span>★★★★★</span>
+        <b>@Model.AverageText()</b>
+        <small class="muted">(@Model.Count review@(Model.Count == 1 ? "" : "s"))</small>
+    </span>
+}

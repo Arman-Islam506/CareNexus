@@ -6,6 +6,34 @@
 
     User? assistant = ViewBag.Assistant;
     List<Chamber> chambers = ViewBag.Chambers;
+
+    DoctorRating rating = ViewBag.Rating;
+    List<Review> reviews = ViewBag.Reviews;
+    bool canReview = ViewBag.CanReview;
+    Review? myReview = ViewBag.MyReview;
+    int myStars = myReview == null ? 0 : myReview.Stars;
+}
+
+@functions {
+    // "Tahmid Rahman" -> "Tahmid R." (we don't show full names of other patients)
+    string ShortName(string fullName)
+    {
+        string[] parts = fullName.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length == 0) return "Patient";
+        if (parts.Length == 1) return parts[0];
+        return parts[0] + " " + parts[parts.Length - 1].Substring(0, 1) + ".";
+    }
+
+    // 4 -> "★★★★☆"
+    string StarText(int stars)
+    {
+        string text = "";
+        for (int i = 1; i <= 5; i++)
+        {
+            text = text + (i <= stars ? "★" : "☆");
+        }
+        return text;
+    }
 }
 
 <div class="toolbar">
@@ -28,6 +56,7 @@
                 <div>
                     <h3>@Model.Name</h3>
                     <span class="muted">@Model.Degree</span>
+                    <div class="mt-1"><partial name="_Stars" model="rating" /></div>
                 </div>
             </div>
             <div class="detail-grid">
@@ -113,5 +142,92 @@
         </div>
 
         <p class="muted small mt-3 mb-0">On a phone, tap a number to call.</p>
+    </div>
+</div>
+
+<!-- ===================== REVIEWS ===================== -->
+<div class="panel mt-3" id="reviews">
+    <h2>Patient reviews</h2>
+
+    <div class="review-top">
+        <!-- left: big average + bars -->
+        <div class="review-summary">
+            <div class="review-big">
+                <b>@(rating.Count == 0 ? "–" : rating.AverageText())</b>
+                <span class="stars stars-lg"><span class="stars-fill" style="width:@rating.FillPercent()">★★★★★</span>★★★★★</span>
+                <small class="muted">@rating.Count review@(rating.Count == 1 ? "" : "s")</small>
+            </div>
+            <div class="review-bars">
+                @for (int star = 5; star >= 1; star--)
+                {
+                    <div class="review-bar-row">
+                        <span>@star ★</span>
+                        <div class="review-bar"><div style="width:@rating.BarPercent(star)"></div></div>
+                        <small class="muted">@rating.PerStar[star]</small>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <!-- right: my review form -->
+        <div class="review-form">
+            @if (canReview)
+            {
+                <form method="post" asp-action="SaveReview">
+                    <input type="hidden" name="doctorId" value="@Model.Id" />
+                    <b class="d-block mb-1">@(myReview == null ? "Rate this doctor" : "Your review")</b>
+
+                    <!-- 5 radio buttons drawn as stars (5 first, because the row is reversed in CSS) -->
+                    <div class="star-input">
+                        @for (int star = 5; star >= 1; star--)
+                        {
+                            <input type="radio" id="star@(star)" name="stars" value="@star" checked="@(star == myStars)" />
+                            <label for="star@(star)" title="@star star@(star == 1 ? "" : "s")">★</label>
+                        }
+                    </div>
+
+                    <textarea class="form-control mt-2" name="comment" rows="3" maxlength="500"
+                              placeholder="How was your visit? (optional)">@(myReview == null ? "" : myReview.Comment)</textarea>
+
+                    <div class="d-flex gap-2 mt-2">
+                        <button class="btn btn-teal" type="submit">@(myReview == null ? "Post review" : "Update review")</button>
+                    </div>
+                </form>
+
+                @if (myReview != null)
+                {
+                    <form method="post" asp-action="DeleteReview" class="mt-2" onsubmit="return confirm('Remove your review?');">
+                        <input type="hidden" name="doctorId" value="@Model.Id" />
+                        <button class="btn btn-sm btn-outline-danger" type="submit">Remove my review</button>
+                    </form>
+                }
+            }
+            else
+            {
+                <p class="muted mb-0">You can rate this doctor after your first visit.</p>
+            }
+        </div>
+    </div>
+
+    <!-- every review, newest first -->
+    <div class="review-list">
+        @foreach (Review r in reviews)
+        {
+            <div class="review-item">
+                <div class="d-flex justify-content-between flex-wrap gap-2">
+                    <b>@ShortName(Db.UserName(r.PatientId))@(r.PatientId == myReview?.PatientId ? " (you)" : "")</b>
+                    <small class="muted">@Clock.LongDate(r.UpdatedAt.Length >= 10 ? r.UpdatedAt.Substring(0, 10) : r.UpdatedAt)</small>
+                </div>
+                <span class="star-text">@StarText(r.Stars)</span>
+                @if (r.Comment != "")
+                {
+                    <p class="mb-0 mt-1">@r.Comment</p>
+                }
+            </div>
+        }
+        @if (reviews.Count == 0)
+        {
+            <p class="muted mb-0">No reviews yet.</p>
+        }
     </div>
 </div>

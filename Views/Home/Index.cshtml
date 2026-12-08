@@ -185,6 +185,7 @@
                             }
                             <b>@doc.Name</b>
                             <small>@Db.DepartmentName(doc.DepartmentId)</small>
+                            <partial name="_Stars" model="@Db.RatingOf(doc.Id)" />
                             @if (doc.Degree != "")
                             {
                                 <small>@doc.Degree</small>

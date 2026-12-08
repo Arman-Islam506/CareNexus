@@ -243,7 +243,92 @@ public class PatientController : Controller
 
         ViewBag.Assistant = _db.AssistantOf(doctor.Id);
         ViewBag.Chambers = _db.ChambersOf(doctor.Id!);
+
+        // reviews: all of them (newest first) + the average
+        ViewBag.Rating = _db.RatingOf(doctor.Id);
+        ViewBag.Reviews = _db.Reviews.Find(r => r.DoctorId == doctor.Id)
+                                     .SortByDescending(r => r.UpdatedAt).ToList();
+
+        // can I write a review? only after a finished visit with this doctor
+        string myId = MyId();
+        ViewBag.CanReview = HasVisited(myId, doctor.Id!);
+        ViewBag.MyReview = _db.Reviews.Find(r => r.DoctorId == doctor.Id && r.PatientId == myId).FirstOrDefault();
         return View(doctor);
+    }
+
+    // ===================== REVIEWS =====================
+
+    // true if this patient has at least one finished visit with this doctor
+    private bool HasVisited(string patientId, string doctorId)
+    {
+        return _db.Serials.CountDocuments(s => s.PatientId == patientId
+                                            && s.DoctorId == doctorId
+                                            && s.Status == SerialStatus.Done) > 0;
+    }
+
+    // add my review, or update it if I already wrote one
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public IActionResult SaveReview(string doctorId, int stars, string? comment)
+    {
+        User? doctor = _db.GetUser(doctorId);
+        if (doctor == null || doctor.Role != Roles.Doctor)
+        {
+            TempData["Error"] = "Doctor not found.";
+            return RedirectToAction("Doctors");
+        }
+
+        string myId = MyId();
+        if (!HasVisited(myId, doctorId))
+        {
+            TempData["Error"] = "You can review a doctor only after a visit.";
+            return RedirectToAction("DoctorDetails", new { id = doctorId });
+        }
+        if (stars < 1 || stars > 5)
+        {
+            TempData["Error"] = "Please choose 1 to 5 stars.";
+            return RedirectToAction("DoctorDetails", new { id = doctorId });
+        }
+
+        string text = (comment ?? "").Trim();
+        if (text.Length > 500) text = text.Substring(0, 500);
+
+        Review? review = _db.Reviews.Find(r => r.DoctorId == doctorId && r.PatientId == myId).FirstOrDefault();
+        if (review == null)
+        {
+            // first review
+            review = new Review();
+            review.DoctorId = doctorId;
+            review.PatientId = myId;
+            review.Stars = stars;
+            review.Comment = text;
+            review.CreatedAt = Clock.NowText();
+            review.UpdatedAt = review.CreatedAt;
+            _db.Reviews.InsertOne(review);
+            TempData["Success"] = "Thank you! Your review is posted.";
+        }
+        else
+        {
+            // change the old one
+            review.Stars = stars;
+            review.Comment = text;
+            review.UpdatedAt = Clock.NowText();
+            _db.Reviews.ReplaceOne(r => r.Id == review.Id, review);
+            TempData["Success"] = "Your review is updated.";
+        }
+
+        return RedirectToAction("DoctorDetails", new { id = doctorId });
+    }
+
+    // remove my own review
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public IActionResult DeleteReview(string doctorId)
+    {
+        string myId = MyId();
+        _db.Reviews.DeleteOne(r => r.DoctorId == doctorId && r.PatientId == myId);   // only MY review
+        TempData["Success"] = "Your review is removed.";
+        return RedirectToAction("DoctorDetails", new { id = doctorId });
     }
 
     // ===================== MY DOCTORS (visit history + follow-ups) =====================

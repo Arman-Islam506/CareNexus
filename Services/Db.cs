@@ -16,6 +16,7 @@ public class Db
     public IMongoCollection<ReportCheck> ReportChecks;      // "My Reports" history
     public IMongoCollection<DoseLog> DoseLogs;              // medicines the patient marked "taken"
     public IMongoCollection<MoneyEntry> MoneyEntries;       // doctor's own income / expense entries
+    public IMongoCollection<Review> Reviews;                // patients' star ratings for doctors
 
     public Db(IMongoDatabase database)
     {
@@ -27,6 +28,7 @@ public class Db
         ReportChecks = database.GetCollection<ReportCheck>("ReportChecks");
         DoseLogs = database.GetCollection<DoseLog>("DoseLogs");
         MoneyEntries = database.GetCollection<MoneyEntry>("MoneyEntries");
+        Reviews = database.GetCollection<Review>("Reviews");
     }
 
     // MongoDB Ids look like "6735f1c2a4b5c6d7e8f90123".
@@ -34,6 +36,28 @@ public class Db
     public static bool IsValidId(string? id)
     {
         return !string.IsNullOrEmpty(id) && ObjectId.TryParse(id, out _);
+    }
+
+    // average stars of one doctor (0 reviews = Count 0)
+    public DoctorRating RatingOf(string? doctorId)
+    {
+        DoctorRating rating = new DoctorRating();
+        if (string.IsNullOrEmpty(doctorId)) return rating;
+
+        List<Review> reviews = Reviews.Find(r => r.DoctorId == doctorId).ToList();
+        int total = 0;
+        foreach (Review r in reviews)
+        {
+            total = total + r.Stars;
+            rating.PerStar[r.Stars] = rating.PerStar[r.Stars] + 1;
+        }
+
+        rating.Count = reviews.Count;
+        if (rating.Count > 0)
+        {
+            rating.Average = (double)total / rating.Count;
+        }
+        return rating;
     }
 
     public User? GetUser(string? id)

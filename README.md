@@ -20,7 +20,8 @@ There are four roles. Everyone logs in with an ID or email and a 4-digit passwor
 
 - Sign up with an email verification code (6 digits, valid for 10 minutes)
 - Dashboard with the next serial, today's medicines, the next follow-up and the doctor's food advice
-- Doctor list with search and department filter, and a doctor details page with contact numbers
+- Doctor list with search, department filter and star ratings, and a doctor details page with contact numbers and patient reviews
+- Reviews: after a finished visit, give the doctor 1 to 5 stars and a short comment (one review per doctor, can be edited or removed)
 - Take a serial: department, doctor, date (today up to 7 days ahead), chamber, free 10-minute slot, problem
 - My Serial: live serial number, people ahead, who is in the room now, and an "arrive by" time
 - Cancel a serial that has not started
@@ -125,7 +126,7 @@ Main files:
 
 ## Database
 
-MongoDB with 8 collections. They are created automatically the first time data is saved.
+MongoDB with 9 collections. They are created automatically the first time data is saved.
 
 | Collection | Holds |
 |---|---|
@@ -137,6 +138,7 @@ MongoDB with 8 collections. They are created automatically the first time data i
 | `ReportChecks` | Saved report check results (values only, no files) |
 | `DoseLogs` | Medicine doses a patient marked as taken |
 | `MoneyEntries` | Extra income and expenses a doctor adds by hand |
+| `Reviews` | Star rating (1 to 5) and comment from a patient for a doctor, one per patient per doctor |
 
 Email and login ID have unique indexes.
 

@@ -49,6 +49,7 @@
             <h3>@d.Name</h3>
             <span class="muted">@Db.DepartmentName(d.DepartmentId)</span>
             <small class="muted d-block mt-1">@d.Degree · @d.ExperienceYears yrs experience</small>
+            <div class="mt-1"><partial name="_Stars" model="@Db.RatingOf(d.Id)" /></div>
             <p><b>Fee: @Clock.Taka(d.Fee)</b></p>
 
             <div class="chamber-list">

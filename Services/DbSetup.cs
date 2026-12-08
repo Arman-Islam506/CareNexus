@@ -44,20 +44,25 @@ public static class DbSetup
             Builders<User>.IndexKeys.Ascending(u => u.LoginId),
             new CreateIndexOptions { Unique = true }));
 
-        // 7) sample past visits, only when there are no serials yet
+        // 7) one review per patient per doctor
+        db.Reviews.Indexes.CreateOne(new CreateIndexModel<Review>(
+            Builders<Review>.IndexKeys.Ascending(r => r.DoctorId).Ascending(r => r.PatientId),
+            new CreateIndexOptions { Unique = true }));
+
+        // 8) sample past visits, only when there are no serials yet
         if (db.Serials.CountDocuments(s => true) == 0)
         {
             AddSampleVisits(db);
         }
 
-        // 8) demo pictures for accounts that have no photo yet
+        // 9) demo pictures for accounts that have no photo yet
         //    (turn off with  "DemoPhotos": false  in appsettings.json)
         if (!string.Equals(config["DemoPhotos"], "false", StringComparison.OrdinalIgnoreCase))
         {
             GiveDemoPhotos(db);
         }
 
-        // 9) admin account from User Secrets (optional)
+        // 10) admin account from User Secrets (optional)
         string? adminEmail = config["Admin:Email"];
         string? adminPassword = config["Admin:Password"];
         if (!string.IsNullOrEmpty(adminEmail) && !string.IsNullOrEmpty(adminPassword))

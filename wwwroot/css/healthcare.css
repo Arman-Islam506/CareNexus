@@ -1098,3 +1098,29 @@ a:hover { color: var(--teal-deep); }
 .status-upcoming { background: #e0f2fe; color: #0369a1; }
 .status-done { background: #dcfce7; color: var(--success); }
 .status-missed { background: #fee2e2; color: var(--danger); }
+
+/* doctor reviews + star ratings */
+.rating-line { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; }
+.stars { position: relative; display: inline-block; color: #d1d5db; letter-spacing: 1px; line-height: 1; }
+.stars-fill { position: absolute; top: 0; left: 0; overflow: hidden; white-space: nowrap; color: #f59e0b; }
+.stars-lg { font-size: 22px; }
+.star-text { color: #f59e0b; letter-spacing: 1px; }
+.review-top { display: grid; grid-template-columns: minmax(260px, 1fr) minmax(280px, 1.2fr); gap: 24px; margin-bottom: 18px; }
+.review-summary { display: flex; align-items: center; gap: 20px; }
+.review-big { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 110px; }
+.review-big b { font-size: 40px; line-height: 1; color: var(--ink); }
+.review-bars { flex: 1; display: flex; flex-direction: column; gap: 6px; }
+.review-bar-row { display: grid; grid-template-columns: 34px 1fr 24px; align-items: center; gap: 8px; font-size: 13px; }
+.review-bar { height: 8px; border-radius: 8px; background: var(--soft); overflow: hidden; }
+.review-bar div { height: 100%; background: #f59e0b; border-radius: 8px; }
+.review-form { padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; }
+.star-input { display: inline-flex; flex-direction: row-reverse; gap: 4px; }
+.star-input input { display: none; }
+.star-input label { font-size: 30px; line-height: 1; color: #d1d5db; cursor: pointer; }
+.star-input input:checked ~ label,
+.star-input label:hover,
+.star-input label:hover ~ label { color: #f59e0b; }
+.review-list { display: flex; flex-direction: column; }
+.review-item { padding: 14px 0; border-top: 1px solid var(--line); }
+@media (max-width: 768px) { .review-top { grid-template-columns: 1fr; } }
+.doc-card .rating-line { margin-top: 6px; } .doc-card .rating-line b { display: inline; font-size: 14px; }
