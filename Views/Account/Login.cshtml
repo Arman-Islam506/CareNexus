@@ -1,4 +1,5 @@
 @model LoginViewModel
+@inject Db Db
 @{
     Layout = "_LoginLayout";
     ViewData["Title"] = "Log in";
@@ -91,10 +92,21 @@
                     <!-- demo accounts (shared, for testing only) -->
                     <div class="demo-box mt-3">
                         <b>Demo accounts</b> (password for all: <b>1234</b>)<br />
-                        Patient ID: 101, 102, 103<br />
-                        Doctor ID: 201 to 205<br />
-                        Assistant ID: 301 to 305<br />
-                        Admin ID: 901
+                        Patient ID: 101 to 106 · Admin ID: 901, 902
+
+                        <!-- every doctor with their ID and their assistant's ID, read from the database -->
+                        <table class="demo-table">
+                            <tr><th>Doctor</th><th>Name</th><th>Assistant</th></tr>
+                            @foreach (User d in Db.AllDoctors().OrderBy(x => x.LoginId))
+                            {
+                                User? helper = Db.AssistantOf(d.Id);
+                                <tr>
+                                    <td><b>@d.LoginId</b></td>
+                                    <td>@d.Name<br /><small>@Db.DepartmentName(d.DepartmentId)</small></td>
+                                    <td>@(helper == null ? "-" : helper.LoginId)</td>
+                                </tr>
+                            }
+                        </table>
                     </div>
                     <p class="muted small mt-2 mb-0 text-center">These are shared accounts. Please don't delete anything.</p>
                 </form>

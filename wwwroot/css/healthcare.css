@@ -1124,3 +1124,9 @@ a:hover { color: var(--teal-deep); }
 .review-item { padding: 14px 0; border-top: 1px solid var(--line); }
 @media (max-width: 768px) { .review-top { grid-template-columns: 1fr; } }
 .doc-card .rating-line { margin-top: 6px; } .doc-card .rating-line b { display: inline; font-size: 14px; }
+
+/* demo tab: doctor ID list */
+.demo-table { width: 100%; margin-top: 8px; border-collapse: collapse; font-size: 12px; }
+.demo-table th { padding: 4px 6px; color: var(--ink); font-weight: 600; text-align: left; border-bottom: 1px solid var(--line); }
+.demo-table td { padding: 4px 6px; vertical-align: top; border-bottom: 1px solid var(--line); line-height: 1.35; }
+.demo-table small { color: var(--muted); }
